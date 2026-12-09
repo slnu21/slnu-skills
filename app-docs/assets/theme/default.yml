@@ -1,0 +1,71 @@
+# app-docs 기본 테마 (1층). 조직 테마(2층) → book.yml 의 theme(3층) 순서로 덮어씀.
+# 색은 의미 이름으로만 씀 — 본문 CSS 는 이 이름(CSS 변수)만 참조함.
+color:
+  brand: "#3a5ccc"        # 링크 · 현재 위치 · 로고 바탕
+  brand-soft: "#e9eefc"   # 현재 위치 배경
+  bg: "#ffffff"
+  bg-soft: "#f6f7f9"
+  bg-mute: "#eef0f3"
+  line: "#e3e6ea"
+  ink: "#1b1f24"          # 본문 글자
+  ink-2: "#4a525c"
+  ink-3: "#7a838e"
+  mark: "#e5484d"         # 화면 번호 상자 · 번호 원
+  on-brand: "#ffffff"     # 브랜드색 위 글자(로고)
+  on-mark: "#ffffff"      # 번호 원 안 숫자
+  note: "#3a5ccc"
+  tip: "#2f8a5b"
+  warn: "#b7791f"
+  danger: "#c53b3b"
+  role-ui: "#e9eefc"
+  role-ui-line: "#3a5ccc"
+  role-logic: "#e6f4ec"
+  role-logic-line: "#2f8a5b"
+  role-data: "#fdf3e1"
+  role-data-line: "#b7791f"
+  role-ops: "#f1ebfb"
+  role-ops-line: "#7a5cc7"
+  role-ext: "#f3f4f6"
+  role-ext-line: "#8b95a5"
+dark:
+  brand: "#8aa4ff"
+  brand-soft: "#1f2a4a"
+  bg: "#15181c"
+  bg-soft: "#1b1f24"
+  bg-mute: "#242a31"
+  line: "#2d343c"
+  ink: "#e7eaee"
+  ink-2: "#b3bac3"
+  ink-3: "#848d98"
+  mark: "#ff6b6f"
+  on-brand: "#15181c"
+  on-mark: "#15181c"
+  note: "#8aa4ff"
+  tip: "#5cc493"
+  warn: "#e0a84a"
+  danger: "#ff7b7b"
+  role-ui: "#1f2a4a"
+  role-ui-line: "#8aa4ff"
+  role-logic: "#17322a"
+  role-logic-line: "#5cc493"
+  role-data: "#3a2e17"
+  role-data-line: "#e0a84a"
+  role-ops: "#2c2442"
+  role-ops-line: "#b39cf0"
+  role-ext: "#22272e"
+  role-ext-line: "#848d98"
+font:
+  body:
+    family: "Pretendard Variable"
+    source: pretendard      # pretendard(동봉, 쓴 글자 조각만 내장) · file · system · url
+  heading: null             # 없으면 body 와 같음
+  mono:
+    family: "Cascadia Code, Consolas, ui-monospace, monospace"
+    source: system
+  fallback: "-apple-system, 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif"
+size:
+  base: 16px
+  radius: 12px
+  content-width: 900px
+  sidebar-width: 290px
+  toc-width: 256px

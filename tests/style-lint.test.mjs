@@ -28,6 +28,9 @@ test("「~임」은 생략 제안(info), 「게임」 같은 명사는 예외", 
   const h = checkSentence("로그인 직후 나타나는 기본 화면임.");
   assert.deepEqual([h.rule, h.level], ["redundant-im", "info"]);
   assert.equal(rule("보드 게임"), null);
+  assert.equal(rule("사용자에게는 실패로만 보임."), null);   // 동사 명사형
+  assert.equal(rule("상자가 겹쳐 놓임."), null);
+  assert.equal(rule("이 값이 정본임."), "redundant-im");
 });
 
 test("한글이 없거나 끝이 한글이 아니면 대상 아님", () => {

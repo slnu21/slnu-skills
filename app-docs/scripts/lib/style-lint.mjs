@@ -3,6 +3,7 @@
 //   plain-ending  : ~한다 · ~이다 같은 평서 종결 → warn
 //   redundant-im  : 명사로 끝낼 수 있는데 「~임」을 붙인 경우 → info
 // 검사에서 빼는 것: frontmatter · 코드 블록 · 인라인 코드 · HTML 태그 · 링크 주소 · 따옴표 안 UI 문구
+import { jongseongIndexOf } from "./shared/hangul.mjs";
 
 const POLITE = /(습니다|입니다|니다|십시오|세요|해요|에요|예요|어요|아요|여요|지요|네요|군요|거든요|잖아요|죠)$/;
 // 「다」로 끝나는 명사 (평서 종결로 보지 않음)
@@ -43,7 +44,12 @@ export function checkSentence(sentence) {
   if (!w || !HANGUL.test(w.slice(-1))) return null;
   if (POLITE.test(w)) return { rule: "polite-ending", level: "warn" };
   if (w.endsWith("다") && w.length >= 2 && !NOUN_DA.has(w)) return { rule: "plain-ending", level: "warn" };
-  if (w.endsWith("임") && w.length >= 2 && !NOUN_IM.has(w)) return { rule: "redundant-im", level: "info" };
+  // 「명사 + 임」만 제안: 앞 음절에 받침이 있을 때(화면임 · 기능임). 「보임 · 쓰임」 같은 동사 명사형과
+  // 「놓임 · 쌓임 · 묶임」(받침 ㅎ · ㄲ · ㄶ)은 제외
+  if (w.endsWith("임") && w.length >= 2 && !NOUN_IM.has(w)) {
+    const j = jongseongIndexOf(w.charAt(w.length - 2));
+    if (j > 0 && ![2, 6, 27].includes(j)) return { rule: "redundant-im", level: "info" };
+  }
   return null;
 }
 

@@ -1,0 +1,6 @@
+# 조직(브랜드) 공통 테마 예 — 여러 앱 문서가 함께 씀. 바꾸고 싶은 토큰만 적음
+color:
+  brand: "#3a5ccc"
+  brand-soft: "#e9eefc"
+dark:
+  brand: "#8aa4ff"

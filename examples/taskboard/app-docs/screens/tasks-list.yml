@@ -1,0 +1,15 @@
+image: tasks-list.webp
+caption:
+  ko: 할 일 목록 — 샘플 데이터 「디자인팀 보드」(할 일 12건)
+  en: Task list — sample data "Design team board" (12 tasks)
+capture:
+  url: ../../app/index.html
+  viewport: [1280, 760]
+  scale: 1
+  wait: 200
+regions:
+  - { n: 1, selector: "[data-doc=boards]", label: { ko: 보드 목록, en: Board list } }
+  - { n: 2, selector: "[data-doc=search]", label: { ko: 검색 상자, en: Search box } }
+  - { n: 3, selector: "[data-doc=tabs]", label: { ko: 상태 탭, en: Status tabs } }
+  - { n: 4, selector: "[data-doc=card]", label: { ko: 할 일 카드, en: Task card } }
+  - { n: 5, selector: "[data-doc=new-task]", label: { ko: 새 할 일 버튼, en: New task button } }
