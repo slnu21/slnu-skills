@@ -17,4 +17,6 @@ The skills in this repository bundle the following third-party components, each 
 
 ## Runtime in generated documents · 생성 문서 안의 런타임
 
-Every generated web book contains the app-docs runtime (`assets/runtime/book.css`, `book.js`, and `scripts/lib/shared/hangul.mjs`) inline. Its notice is written into the same head comment.
+Every generated web book contains the app-docs runtime (`assets/runtime/book.css`, `book.js`, and `scripts/lib/shared/hangul.mjs`) inline. That runtime is MIT-licensed (Copyright (c) 2026 SlnU (slnu21)); its one-line notice is written into the same head comment (and into `book.css` / `book.js` with `--split`).
+
+생성 문서에는 app-docs 런타임(MIT, © 2026 SlnU)이 들어가며, 그 고지 한 줄이 같은 머리 주석에 자동으로 들어감(`--split` 이면 `book.css` · `book.js` 머리에도).

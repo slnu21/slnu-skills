@@ -8,6 +8,14 @@ Agent skill that builds an app's **user/operator manual** and **developer handov
 - 용어 사전 툴팁 · 도식 · 검열(인수인계) · 앱 내장용 깊은 주소와 help-map · Glossary tooltips, diagrams, redaction, deep links for in-app help
 - Node.js 22+ 만 필요(npm 설치 없음), 캡처 · 점검에 Chrome/Edge · Needs only Node.js 22+ and Chrome/Edge
 
+설치 · Install (Claude Code):
+
+```
+/plugin install app-docs --marketplace slnu21/slnu-skills
+```
+
+다른 에이전트는 이 폴더를 스킬 폴더에 복사 · For other agents, copy this folder into the skills directory.
+
 에이전트에게 「이 앱 사용 설명서 만들어줘」 / "write a user manual for this app" 라고 하면 SKILL.md 의 절차(조사 → 목차 확인 → 캡처 확인 → 작성 → 빌드 · 점검 → 전달)를 따름.
 
 | Script | Purpose |
@@ -18,3 +26,5 @@ Agent skill that builds an app's **user/operator manual** and **developer handov
 | `scripts/verify.mjs` | 여러 화면 폭 점검 · check layout at several widths |
 
 자세한 내용 · Details: [SKILL.md](SKILL.md) · [references/](references/) · 제3자 고지 · Notices: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+
+라이선스 · License: [MIT](LICENSE) © 2026 SlnU (slnu21). 생성 HTML 머리 주석의 런타임 고지 한 줄은 지우지 말 것 · Keep the one-line runtime notice in generated HTML.

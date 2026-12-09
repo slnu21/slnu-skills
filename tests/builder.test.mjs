@@ -10,7 +10,7 @@ import { slugify, parseArgs } from "../skills/app-docs/scripts/lib/markdown.mjs"
 import { prefixSvgIds, prepareSvg } from "../skills/app-docs/scripts/lib/render.mjs";
 import { contrast, checkContrast, selectChunks, quoteFamily } from "../skills/app-docs/scripts/lib/theme.mjs";
 import { imageSize } from "../skills/app-docs/scripts/lib/images.mjs";
-import { compareHelpMap, buildBook } from "../skills/app-docs/scripts/lib/build-book.mjs";
+import { compareHelpMap, buildBook, RUNTIME_NOTICE } from "../skills/app-docs/scripts/lib/build-book.mjs";
 import { firstSentence } from "../skills/app-docs/scripts/lib/assemble.mjs";
 
 function tmpBook(files) {
@@ -143,6 +143,11 @@ test("빌드: 설명서 — 링크 · 용어 · 콜아웃 · 단계 · 개발 �
   assert.doesNotMatch(h, /<span>원본 커밋 /);                  // 고객용엔 커밋 없음
   assert.equal(r.helpMap.pages.find((p) => p.id === "list").headings[0], "find");
   assert.match(h, /@font-face\{font-family:"Pretendard Variable"/);
+  // 런타임 MIT 고지 · 폰트 OFL 고지가 머리 주석에 들어감
+  const head = h.slice(0, h.indexOf("</head>"));
+  assert.ok(head.includes(RUNTIME_NOTICE));
+  assert.match(RUNTIME_NOTICE, /Copyright \(c\) 2026 SlnU \(slnu21\), MIT License/);
+  assert.match(head, /SIL Open Font License 1\.1/);
 });
 
 test("빌드: 인수인계 — 다른 책 링크 검사 · 가림 · 커밋 표시", () => {
@@ -197,6 +202,8 @@ test("분리 출력(--split): CSS · JS 파일, 인라인 실행 스크립트 ·
   assert.doesNotMatch(r.html, /\sstyle="/);
   assert.ok(r.assets.files.has("book.css") && r.assets.files.has("book.js"));
   assert.match(r.assets.files.get("book.css").toString(), /url\(assets\/[0-9a-f]+\.woff2\)/);
+  assert.ok(r.assets.files.get("book.css").toString().includes(RUNTIME_NOTICE));
+  assert.ok(r.assets.files.get("book.js").toString().startsWith(`/* ${RUNTIME_NOTICE} */`));
 });
 
 test("빌드 오류: 없는 링크 · 설명서→인수인계 링크 · 없는 용어 · 화면 번호 불일치", () => {

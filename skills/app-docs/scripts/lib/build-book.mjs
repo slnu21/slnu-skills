@@ -12,6 +12,9 @@ import { scan, redact } from "./censor.mjs";
 import { lintMarkdown } from "./style-lint.mjs";
 import { STRINGS } from "./shared/strings.mjs";
 
+// 생성 문서에 인라인으로 들어가는 런타임(book.css · book.js)의 MIT 고지 — 지우지 말 것
+export const RUNTIME_NOTICE = "app-docs runtime — Copyright (c) 2026 SlnU (slnu21), MIT License (https://github.com/slnu21/slnu-skills)";
+
 const SPECIAL_SIDS = /^(contents|contact|g-[a-z0-9-]+|l-.+)$/;
 
 export function gitCommit(dir) {
@@ -126,13 +129,14 @@ export function buildBook(bookDir, opts) {
   const css = fonts.css + themeVars(book.theme, fonts.families) + runtime.css;
   const notice = [
     `${book.product} — ${kindTitle} · app-docs 로 생성`,
+    RUNTIME_NOTICE,
     `Pretendard: Copyright (c) 2021 Kil Hyung-jin, SIL Open Font License 1.1 (https://github.com/orioncactus/pretendard)`
   ].join("\n");
   const split = opts.mode === "split";
   const html = htmlDocument({ lang, kind, title: `${book.product} ${kindTitle}`, css, runtimeJs: runtime.js, data, bodyHtml, notice, split });
   if (split) {
     assets.files.set("book.css", Buffer.from(`/*\n${notice}\n*/\n` + css));
-    assets.files.set("book.js", Buffer.from(`/* ${notice.split("\n")[0]} */\n` + runtime.js));
+    assets.files.set("book.js", Buffer.from(`/* ${RUNTIME_NOTICE} */\n` + runtime.js));
   }
 
   // 도움말 연결 표 (설명서): 페이지 id · 제목 id — 앱 도움말 버튼과의 약속

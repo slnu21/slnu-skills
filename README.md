@@ -1,7 +1,7 @@
 # slnu-skills
 
-SlnU 가 만든 **에이전트 스킬 모음**. 스킬마다 따로 설치할 수 있음. *(이름은 임시 — 공개 전 확정)*
-**Agent skills by SlnU.** Each skill installs on its own. *(working name — to be finalized before release)*
+SlnU 가 만든 **에이전트 스킬 모음**. 스킬마다 따로 설치할 수 있음.
+**Agent skills by SlnU.** Each skill installs on its own.
 
 | 스킬 · Skill | 하는 일 · What it does | 상태 · Status |
 |---|---|---|
@@ -95,4 +95,8 @@ mockups/                          설계 목업 · design mockups
 
 ## License · 라이선스
 
-*(공개 전 확정 · to be decided before release)* — 제3자 구성 요소는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) · third-party components: see the notices file.
+[MIT](LICENSE) © 2026 SlnU (slnu21). 상업적 이용 · 수정 · 재배포 자유, 저작권 고지만 유지 · Free for any use, including commercial; keep the copyright notice.
+
+생성된 문서(HTML)에는 런타임 저작권 한 줄이 머리 주석으로 자동으로 들어감. 문서 내용 자체의 저작권은 문서를 만든 사람에게 있음 · Generated HTML carries a one-line runtime notice in its head comment; the document content belongs to its author.
+
+제3자 구성 요소(markdown-it · js-yaml: MIT, Pretendard: OFL 1.1)는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) · Third-party components: see the notices file.
