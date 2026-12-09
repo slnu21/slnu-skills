@@ -1,0 +1,10 @@
+# 하네스 로컬 컨텍스트 (공개 저장소 — 로컬 전용)
+docs/
+.claude/
+CLAUDE.md
+
+# 빌드 · 실행 산출물
+node_modules/
+out/
+*.log
+.tmp/

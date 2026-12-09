@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹북 목업</title>
+<!-- 목업은 CDN. 실제 빌드 결과물은 Pretendard를 파일 안에 내장함 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+:root {
+  --font: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  --bg: #ffffff; --bg-soft: #f6f7f9; --bg-mute: #eef0f3; --line: #e3e6ea;
+  --ink: #1b1f24; --ink-2: #4a525c; --ink-3: #7a838e;
+  --brand: #3a5ccc; --brand-soft: #e9eefc;
+  --mark: #e5484d; --mark-soft: rgba(229, 72, 77, .12);
+  --note: #3a5ccc; --tip: #2f8a5b; --warn: #b7791f; --danger: #c53b3b;
+  --r-ui: #e9eefc; --r-ui-s: #3a5ccc;
+  --r-logic: #e6f4ec; --r-logic-s: #2f8a5b;
+  --r-data: #fdf3e1; --r-data-s: #b7791f;
+  --r-ops: #f1ebfb; --r-ops-s: #7a5cc7;
+  --r-ext: #f3f4f6; --r-ext-s: #8b95a5;
+  --header: 56px;
+  --content-max: 900px;   /* book.yml 의 layout.width 로 바꿀 수 있음 */
+}
+[data-theme="dark"] {
+  --bg: #15181c; --bg-soft: #1b1f24; --bg-mute: #242a31; --line: #2d343c;
+  --ink: #e7eaee; --ink-2: #b3bac3; --ink-3: #848d98;
+  --brand: #8aa4ff; --brand-soft: #1f2a4a;
+  --mark: #ff6b6f; --mark-soft: rgba(255, 107, 111, .16);
+  --note: #8aa4ff; --tip: #5cc493; --warn: #e0a84a; --danger: #ff7b7b;
+  --r-ui: #1f2a4a; --r-ui-s: #8aa4ff;
+  --r-logic: #17322a; --r-logic-s: #5cc493;
+  --r-data: #3a2e17; --r-data-s: #e0a84a;
+  --r-ops: #2c2442; --r-ops-s: #b39cf0;
+  --r-ext: #22272e; --r-ext-s: #848d98;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--header) + 20px); }
+body {
+  margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg);
+  font-size: 16px; line-height: 1.75; letter-spacing: -.01em;
+  -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere;
+}
+a { color: var(--brand); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, kbd, pre { font-family: var(--mono); }
+code { font-size: .88em; background: var(--bg-mute); padding: 1px 6px; border-radius: 5px; }
+kbd { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--bg-soft); color: var(--ink-2); }
+pre { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; overflow: auto; font-size: 13.5px; line-height: 1.6; }
+pre code { background: none; padding: 0; font-size: inherit; }
+
+/* ── 상단 막대 ── */
+.topbar {
+  position: fixed; inset: 0 0 auto 0; height: var(--header); z-index: 20;
+  display: flex; align-items: center; gap: 14px; padding: 0 20px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); font-size: 16px; white-space: nowrap; }
+.brand:hover { text-decoration: none; }
+.brand .kind { font-weight: 500; color: var(--ink-3); }
+.logo { width: 28px; height: 28px; border-radius: 8px; background: var(--brand); color: #fff; display: grid; place-items: center; font-size: 14px; }
+.mock-pill { font-size: 12px; padding: 1px 9px; border-radius: 99px; border: 1px dashed var(--warn); color: var(--warn); white-space: nowrap; }
+.spacer { flex: 1; }
+.search-btn {
+  display: flex; align-items: center; gap: 8px; min-width: 220px; height: 36px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--bg-soft); color: var(--ink-3);
+  font: inherit; font-size: 14px; cursor: pointer;
+}
+.search-btn:hover { border-color: var(--brand); }
+.search-btn kbd { margin-left: auto; }
+.icon-btn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink-2); font-size: 16px; cursor: pointer; }
+.icon-btn:hover { border-color: var(--brand); color: var(--brand); }
+.menu-btn { display: none; }
+
+/* ── 3단 배치: 페이지 트리 | 본문 | 이 페이지 목차 (전체 폭 사용) ── */
+.layout { display: grid; grid-template-columns: 290px minmax(0, 1fr) 256px; padding-top: var(--header); }
+.sidebar {
+  position: sticky; top: var(--header); height: calc(100vh - var(--header)); overflow: auto;
+  padding: 18px 14px 24px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column;
+}
+.sidebar .part { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; margin: 20px 0 4px 10px; }
+.sidebar .part:first-child { margin-top: 4px; }
+.sidebar a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+.sidebar a:hover { background: var(--bg-soft); text-decoration: none; color: var(--ink); }
+.sidebar a.on { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.sidebar a.anc { color: var(--ink); font-weight: 600; }
+.sec-row { display: flex; align-items: center; gap: 2px; }
+.sec-row a { flex: 1; min-width: 0; }
+.tog { flex: none; width: 28px; height: 28px; border: 0; background: none; color: var(--ink-3); border-radius: 6px; cursor: pointer; display: grid; place-items: center; }
+.tog:hover { background: var(--bg-soft); color: var(--ink); }
+.tog svg { transition: transform .15s; }
+.sec.open > .sec-row .tog svg { transform: rotate(90deg); }
+.sec-kids { display: none; margin: 2px 0 6px 14px; padding-left: 8px; border-left: 1px solid var(--line); }
+.sec.open > .sec-kids { display: block; }
+.sec-kids a { font-size: 14px; padding: 5px 10px; }
+.side-foot { margin-top: auto; padding: 24px 10px 0; font-size: 12px; color: var(--ink-3); line-height: 1.6; }
+
+.content { padding: 36px 56px 80px; min-width: 0; }
+.page { max-width: var(--content-max); margin: 0 auto; }
+.page[hidden] { display: none; }
+.crumb { font-size: 13px; color: var(--ink-3); margin-bottom: 6px; }
+.crumb a { color: var(--ink-3); }
+h1 { font-size: 34px; line-height: 1.3; letter-spacing: -.03em; margin: 0 0 12px; }
+.lead { font-size: 18px; color: var(--ink-2); margin: 0 0 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.chip { font-size: 12.5px; padding: 2px 10px; border-radius: 99px; background: var(--bg-mute); color: var(--ink-2); white-space: nowrap; }
+.chip.aud { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+.chip.aud.ops { background: var(--r-ops); color: var(--r-ops-s); }
+.chip code { background: none; padding: 0; font-size: 12px; }
+h2 { font-size: 24px; line-height: 1.4; letter-spacing: -.02em; margin: 52px 0 12px; padding-top: 24px; border-top: 1px solid var(--line); }
+h3 { font-size: 19px; line-height: 1.45; margin: 32px 0 8px; }
+h2 .hash, h3 .hash { margin-left: 8px; color: var(--ink-3); opacity: 0; font-weight: 400; }
+h2:hover .hash, h3:hover .hash { opacity: 1; text-decoration: none; }
+p, ul, ol { margin: 10px 0; }
+li { margin: 4px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 16px 0; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--ink-3); font-weight: 600; background: var(--bg-soft); }
+
+/* 표지(홈) — 고객 전달용 첫 화면 */
+.hero { display: flex; gap: 20px; align-items: center; padding: 12px 0 8px; }
+.logo-lg { flex: none; width: 64px; height: 64px; border-radius: 16px; background: var(--brand); color: #fff; font-size: 30px; font-weight: 700; display: grid; place-items: center; }
+.hero h1 { font-size: 38px; margin: 0; }
+.hero .sub { font-size: 17px; color: var(--ink-2); margin: 2px 0 0; }
+.aud-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+.contact { display: grid; grid-template-columns: 120px 1fr; gap: 6px 16px; font-size: 15px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); }
+.contact dt { color: var(--ink-3); }
+.contact dd { margin: 0; }
+
+/* 섹션 개요 — 하위 페이지 카드 */
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+.ov-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--bg); }
+.ov-card:hover { border-color: var(--brand); text-decoration: none; box-shadow: 0 4px 14px rgba(15, 23, 42, .06); }
+.ov-t { font-weight: 700; font-size: 16.5px; display: flex; align-items: center; gap: 8px; }
+.ov-card:hover .ov-t { color: var(--brand); }
+.ov-t .chip { font-size: 11.5px; padding: 0 8px; font-weight: 600; }
+.ov-s { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+.ov-h { font-size: 12.5px; color: var(--ink-3); margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); line-height: 1.6; }
+
+/* 순서 단계 — 화면 번호(빨간 원)와 구분되는 회색 사각 번호 */
+ol.steps { counter-reset: s; list-style: none; padding: 0; }
+ol.steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+ol.steps > li::before {
+  content: counter(s); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 7px;
+  background: var(--bg-mute); color: var(--ink-2); font-size: 13px; font-weight: 700; display: grid; place-items: center;
+}
+
+/* 알림 상자 — 본문과 같은 폭 */
+.callout { --c: var(--note); border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 8%, var(--bg)); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 20px 0; }
+.callout .label { font-weight: 700; color: var(--c); font-size: 14px; display: block; margin-bottom: 2px; }
+.callout.tip { --c: var(--tip); } .callout.warn { --c: var(--warn); } .callout.danger { --c: var(--danger); }
+
+/* 용어 — 점선 밑줄 + 툴팁 */
+a.term { color: inherit; text-decoration: underline dotted var(--brand); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: help; }
+a.term:hover { color: var(--brand); }
+.tip {
+  position: absolute; z-index: 40; max-width: 330px; padding: 12px 14px; border-radius: 10px;
+  background: var(--ink); color: var(--bg); font-size: 13.5px; line-height: 1.6; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); pointer-events: none;
+}
+.tip b { font-size: 14.5px; }
+.tip .en { opacity: .7; margin-left: 4px; }
+.tip .aud { float: right; font-size: 11.5px; padding: 0 7px; border-radius: 99px; border: 1px solid currentColor; opacity: .8; margin-left: 8px; }
+.tip p { margin: 6px 0 4px; }
+.tip small { opacity: .65; }
+
+/* 다른 문서로 가는 링크 (인수인계 → 설명서 한 방향만) */
+a.xbook::before { content: attr(data-label); font-size: 11.5px; font-weight: 600; padding: 1px 7px; margin-right: 6px; border-radius: 99px; background: var(--r-logic); color: var(--r-logic-s); vertical-align: 1px; }
+a.xbook::after { content: " ↗"; }
+
+/* 가림 표시 (검열) */
+.redacted { font-size: 13px; padding: 1px 8px; border-radius: 5px; background: var(--ink); color: var(--bg); font-family: var(--mono); }
+
+/* ── 화면 캡처 + 영역 주석 ── */
+.screen { margin: 20px 0 8px; }
+.shot { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); cursor: zoom-in; background: #fff; }
+.shot > svg { display: block; width: 100%; height: auto; }
+.shot .anno { position: absolute; inset: 0; width: 100%; height: 100%; }
+.anno .box { cursor: pointer; transition: opacity .15s; }
+.anno .box rect { fill: transparent; stroke: var(--mark); stroke-width: 3.5; transition: fill .15s; }
+.anno .box circle { fill: var(--mark); stroke: #fff; stroke-width: 3; }
+.anno .box text { fill: #fff; font: 700 20px var(--font); text-anchor: middle; dominant-baseline: central; }
+.anno .box.on rect { fill: var(--mark-soft); stroke-width: 5; }
+.screen.has-on .box:not(.on) { opacity: .2; }
+figcaption { font-size: 13px; color: var(--ink-3); text-align: center; margin-top: 8px; }
+.anno-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 2px; }
+.anno-list li { display: flex; gap: 12px; padding: 9px 12px; margin: 0; border-radius: 10px; transition: background .15s; }
+.anno-list li.on { background: var(--mark-soft); }
+.badge, .n-ref { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--mark); color: #fff; font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; line-height: 1; }
+.badge { margin-top: 3px; }
+.n-ref { width: 21px; height: 21px; font-size: 12px; vertical-align: 1px; margin-right: 2px; cursor: help; }
+
+/* ── 도식 ── */
+.diagram { margin: 20px 0 4px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-soft); }
+.dg { display: block; width: 100%; height: auto; font-family: var(--font); }
+.dg [data-step], .dg .node { transition: opacity .15s; }
+.dg .node rect { stroke-width: 1.6; }
+.dg .node.ui rect { fill: var(--r-ui); stroke: var(--r-ui-s); }
+.dg .node.logic rect { fill: var(--r-logic); stroke: var(--r-logic-s); }
+.dg .node.data rect { fill: var(--r-data); stroke: var(--r-data-s); }
+.dg .node.ops rect { fill: var(--r-ops); stroke: var(--r-ops-s); }
+.dg .node.ext rect { fill: var(--r-ext); stroke: var(--r-ext-s); stroke-dasharray: 6 4; }
+.dg .t { font-size: 17px; font-weight: 700; fill: var(--ink); text-anchor: middle; }
+.dg .s { font-size: 12.5px; fill: var(--ink-3); text-anchor: middle; }
+.dg .edge path { fill: none; stroke: var(--ink-3); stroke-width: 1.6; }
+.dg .edge text { font-size: 12.5px; fill: var(--ink-2); text-anchor: middle; }
+.dg .dbadge circle { fill: var(--mark); }
+.dg .dbadge text { fill: #fff; font-size: 13px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.dg a .node { cursor: pointer; }
+.dg a:hover .node rect { stroke-width: 2.6; }
+.diagram.has-on [data-step]:not(.on) { opacity: .2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); margin: 10px 2px 0; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; vertical-align: -2px; margin-right: 6px; }
+.legend .ui { background: var(--r-ui); border-color: var(--r-ui-s); }
+.legend .logic { background: var(--r-logic); border-color: var(--r-logic-s); }
+.legend .data { background: var(--r-data); border-color: var(--r-data-s); }
+.legend .ops { background: var(--r-ops); border-color: var(--r-ops-s); }
+.legend .ext { background: var(--r-ext); border-color: var(--r-ext-s); border-style: dashed; }
+
+/* 변경 이력 */
+.release { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-3); margin-top: -4px; }
+.release b { color: var(--ink); background: var(--bg-mute); padding: 1px 8px; border-radius: 6px; font-family: var(--mono); font-size: 12.5px; }
+
+/* ── 용어 사전: 한 줄형 목록 + 가나다 색인 + 바로 거르기 ── */
+.gl-tools { position: sticky; top: var(--header); z-index: 5; background: var(--bg); padding: 12px 0 10px; border-bottom: 1px solid var(--line); margin-top: 8px; }
+.gl-filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gl-filter input { flex: 1; min-width: 200px; height: 36px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14.5px; background: var(--bg-soft); color: var(--ink); outline: none; }
+.gl-filter input:focus { border-color: var(--brand); }
+.gl-aud button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--bg); color: var(--ink-2); cursor: pointer; }
+.gl-aud button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.gl-index { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; }
+.gl-index a, .gl-index span { min-width: 30px; height: 28px; padding: 0 6px; display: grid; place-items: center; border-radius: 6px; font-size: 15.5px; font-weight: 700; }
+.gl-index a:hover { background: var(--brand-soft); text-decoration: none; }
+.gl-index span { color: var(--ink-3); opacity: .35; font-weight: 400; }
+.gl-count { font-size: 12.5px; color: var(--ink-3); margin-left: auto; align-self: center; }
+h2.gl-letter { font-size: 14px; color: var(--brand); border-top: 0; margin: 14px 0 0; padding: 0 0 2px 2px; border-bottom: 2px solid var(--brand-soft); }
+.gl-row { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 2px 18px; padding: 7px 10px; margin: 0 -10px; border-bottom: 1px solid var(--line); border-radius: 8px; transition: background .6s; scroll-margin-top: 190px; }
+.gl-row:hover { background: var(--bg-soft); }
+.gl-row.flash { background: var(--brand-soft); }
+.gl-term { font-weight: 700; line-height: 1.6; }
+.gl-term small { font-weight: 400; font-size: 12.5px; color: var(--ink-3); margin-left: 6px; }
+.gl-def { font-size: 15px; line-height: 1.6; }
+.gl-meta { margin-left: 8px; font-size: 12.5px; color: var(--ink-3); }
+.gl-meta .chip { font-size: 11px; padding: 0 7px; margin-right: 4px; }
+.gl-meta a { color: var(--ink-3); text-decoration: underline; text-underline-offset: 2px; }
+.gl-meta a:hover { color: var(--brand); }
+.gl-empty { padding: 24px 0; color: var(--ink-3); }
+
+/* 이전 / 다음 + 문서 정보 */
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 64px; }
+.pager a { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; display: block; }
+.pager a:hover { border-color: var(--brand); text-decoration: none; }
+.pager small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.pager strong { color: var(--brand); font-size: 16px; }
+.pager .next { text-align: right; grid-column: 2; }
+.page-meta { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.page-meta .ok { color: var(--tip); }
+
+/* 이 페이지 목차 */
+.pagetoc { position: sticky; top: var(--header); height: calc(100vh - var(--header)); overflow: auto; padding: 36px 20px 24px 8px; }
+.toc-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.pagetoc ul { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); }
+.pagetoc li { margin: 0; }
+.pagetoc a { display: block; padding: 4px 0 4px 14px; margin-left: -1px; border-left: 2px solid transparent; font-size: 13.5px; color: var(--ink-3); line-height: 1.45; }
+.pagetoc li.l3 a { padding-left: 28px; font-size: 13px; }
+.pagetoc a:hover { color: var(--ink); text-decoration: none; }
+.pagetoc a.on { color: var(--brand); border-left-color: var(--brand); font-weight: 600; }
+.pagetoc.inline-letters ul { display: flex; flex-wrap: wrap; border-left: 0; gap: 2px; }
+.pagetoc.inline-letters a { padding: 2px 8px; border-left: 0; margin: 0; border-radius: 6px; }
+.pagetoc.inline-letters a.on { background: var(--brand-soft); }
+.toc-top { display: inline-block; margin-top: 14px; font-size: 12.5px; color: var(--ink-3); }
+
+/* 검색 */
+.search { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 16, .45); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.search[hidden] { display: none; }
+.search-box { width: min(620px, 92vw); background: var(--bg); border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); overflow: hidden; }
+.search-box input { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 16px 18px; font: inherit; font-size: 17px; background: var(--bg); color: var(--ink); outline: none; }
+#results { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
+#results li { margin: 0; }
+#results a { display: block; padding: 9px 12px; border-radius: 9px; color: var(--ink); }
+#results a:hover { text-decoration: none; }
+#results li.sel a { background: var(--brand-soft); }
+#results .r-t { display: block; font-weight: 600; }
+#results .r-c { display: block; font-size: 13px; color: var(--ink-3); }
+#results .empty { padding: 14px; color: var(--ink-3); font-size: 14px; }
+.search-foot { display: flex; gap: 6px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-3); }
+
+/* 확대 보기 */
+.lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .85); display: grid; place-items: center; padding: 3vw; cursor: zoom-out; }
+.lightbox[hidden] { display: none; }
+.lightbox .shot { width: min(1400px, 94vw); cursor: zoom-out; }
+
+/* 좁은 화면 */
+@media (max-width: 1200px) { .layout { grid-template-columns: 270px minmax(0, 1fr); } .pagetoc { display: none; } }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: fixed; left: 0; top: var(--header); width: 300px; background: var(--bg); transform: translateX(-100%); transition: transform .2s; z-index: 15; }
+  .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .2); }
+  .menu-btn { display: grid; }
+  .content { padding: 28px 20px 60px; }
+  .mock-pill, .brand .kind { display: none; }
+  .search-btn { min-width: 0; }
+  .search-btn span, .search-btn kbd { display: none; }
+  .gl-row { grid-template-columns: 1fr; }
+}
+@media print {
+  .topbar, .sidebar, .pagetoc, .pager, .gl-tools { display: none; }
+  .layout { display: block; padding: 0; }
+  .page[hidden] { display: block; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="목차 열기">☰</button>
+  <a class="brand" id="brand" href="#/"><span class="logo">T</span><span id="bookTitle">Taskboard</span><span class="kind" id="bookKind"></span></a>
+  <span class="mock-pill" id="mockPill">목업</span>
+  <div class="spacer"></div>
+  <button class="search-btn" id="searchBtn"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><span>검색</span><kbd>Ctrl K</kbd></button>
+  <button class="icon-btn" id="themeBtn" aria-label="밝기 전환" title="밝기 전환">◐</button>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="페이지 목록"></aside>
+
+  <main class="content" id="content">
+
+<!-- ═══════════════ 사용 설명서 (고객 전달용) ═══════════════ -->
+
+<article class="page" data-page="m-home" data-book="manual" data-title="홈" data-home hidden>
+  <div class="hero">
+    <div class="logo-lg">T</div>
+    <div><h1>Taskboard 사용 설명서</h1><p class="sub">팀의 할 일을 보드로 모아 관리하는 앱 · v1.4.0</p></div>
+  </div>
+  <p class="lead">Taskboard를 쓰는 사용자와, 앱을 설치하고 운영하는 운영자를 위한 설명서. 실제 화면에 번호를 붙여 영역마다 설명함.</p>
+
+  <h2 data-id="start">어디서부터 볼까</h2>
+  <div class="aud-grid">
+    <a class="ov-card" href="#/m-s-tasks"><span class="ov-t">사용자 안내 <span class="chip aud">사용자</span></span><span class="ov-s">할 일 등록 · 찾기 · 상태 관리, 보드와 알림 사용법.</span><span class="ov-h">할 일 관리 · 보드 · 알림</span></a>
+    <a class="ov-card" href="#/m-s-install"><span class="ov-t">운영자 안내 <span class="chip aud ops">운영자</span></span><span class="ov-s">설치, 계정 관리, 백업과 보관 정책 등 앱 운영 방법.</span><span class="ov-h">설치와 설정 · 데이터 관리</span></a>
+  </div>
+
+  <h2 data-id="how">읽는 법</h2>
+  <ul>
+    <li>화면 그림의 빨간 상자와 번호 <span class="n-ref" data-n="1" data-static="1">1</span> — 설명 대상 영역. 번호에 마우스를 올리면 그림과 설명이 함께 강조됨.</li>
+    <li>점선 밑줄 낱말 — <a class="term" data-term="board">보드</a>처럼 용어 사전에 정의된 말. 마우스를 올리면 뜻 표시, 누르면 용어 사전으로 이동.</li>
+    <li>회색 사각 번호 — 따라 하는 순서.</li>
+    <li>모든 화면은 샘플 데이터 「디자인팀 보드」(할 일 12건, 가상 인물 5명)로 캡처함. 실제 사용자 데이터 아님.</li>
+  </ul>
+
+  <h2 data-id="contact">문의</h2>
+  <dl class="contact">
+    <dt>기술 지원</dt><dd>support@example.com</dd>
+    <dt>지원 시간</dt><dd>평일 09:00 – 18:00</dd>
+    <dt>문서 버전</dt><dd>v1.4.0 · 2026-12-09 발행</dd>
+  </dl>
+</article>
+
+<article class="page" data-page="m-map" data-book="manual" data-title="화면 구성" hidden>
+  <h1>화면 구성</h1>
+  <p class="lead">Taskboard의 화면과 화면 사이 이동 흐름. 상자를 누르면 해당 화면 설명으로 이동.</p>
+
+  <h2 data-id="flow">화면 흐름</h2>
+  <figure class="diagram">
+    <svg class="dg" viewBox="0 0 640 250" role="img" aria-label="화면 흐름">
+      <defs><marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b95a5"/></marker></defs>
+      <g class="edge"><path d="M160 118H226" marker-end="url(#arrA)"/></g>
+      <g class="edge"><path d="M370 104L446 62" marker-end="url(#arrA)"/></g>
+      <g class="edge"><path d="M370 132L446 174" marker-end="url(#arrA)"/></g>
+      <g class="edge"><path d="M300 146V180" marker-end="url(#arrA)"/></g>
+      <g class="node ui"><rect x="20" y="90" width="140" height="56" rx="12"/><text class="t" x="90" y="124">로그인</text></g>
+      <a href="#/m-tasks"><g class="node ui"><rect x="230" y="90" width="140" height="56" rx="12"/><text class="t" x="300" y="124">할 일 목록</text></g></a>
+      <a href="#/m-detail"><g class="node ui"><rect x="450" y="30" width="160" height="56" rx="12"/><text class="t" x="530" y="64">할 일 상세</text></g></a>
+      <a href="#/m-add"><g class="node ui"><rect x="450" y="150" width="160" height="56" rx="12"/><text class="t" x="530" y="184">할 일 추가</text></g></a>
+      <a href="#/m-retention"><g class="node ops"><rect x="230" y="182" width="140" height="56" rx="12"/><text class="t" x="300" y="216">설정</text></g></a>
+    </svg>
+  </figure>
+  <div class="legend"><span><i class="ui"></i>사용자 화면</span><span><i class="ops"></i>운영자 화면</span><span>→ 화면 이동</span></div>
+</article>
+
+<article class="page" data-page="m-s-tasks" data-book="manual" data-title="할 일 관리" hidden>
+  <h1>할 일 관리</h1>
+  <p class="lead">Taskboard의 중심 기능. 할 일을 만들고, 찾고, 진행 상태를 바꾸는 방법을 화면별로 설명.</p>
+</article>
+
+<article class="page" data-page="m-tasks" data-book="manual" data-title="할 일 목록" data-aud="사용자" hidden>
+  <h1>할 일 목록</h1>
+  <p class="lead">등록한 <a class="term" data-term="task">할 일</a>을 <a class="term" data-term="board">보드</a>별로 모아 보는 기본 화면. 로그인 직후 가장 먼저 나타나는 화면.</p>
+
+  <h2 data-id="screen">화면 구성</h2>
+  <figure class="screen" data-w="1280" data-h="760" data-anno='[{"n":1,"x":8,"y":112,"w":216,"h":196,"at":"tr"},{"n":2,"x":248,"y":44,"w":436,"h":48},{"n":3,"x":248,"y":158,"w":300,"h":46,"at":"tr"},{"n":4,"x":248,"y":208,"w":340,"h":168,"at":"tr"},{"n":5,"x":1092,"y":44,"w":172,"h":48,"at":"bl"}]'>
+    <div class="shot">
+      <!-- 목업용 가짜 화면. 실제로는 캡처한 PNG가 들어가고 번호 상자는 그 위에 겹쳐 그림 -->
+      <svg class="img" viewBox="0 0 1280 760" font-family="Pretendard Variable, Pretendard, Malgun Gothic, sans-serif">
+        <rect width="1280" height="760" fill="#f4f5f7"/>
+        <rect width="1280" height="36" fill="#e6e8ec"/>
+        <text x="16" y="23" font-size="13" fill="#4a525c">Taskboard</text>
+        <g fill="#6b7480" font-size="14"><text x="1172" y="24">—</text><text x="1206" y="24">☐</text><text x="1244" y="24">✕</text></g>
+        <rect y="36" width="232" height="724" fill="#1f2633"/>
+        <text x="24" y="80" font-size="20" font-weight="700" fill="#fff">Taskboard</text>
+        <text x="24" y="130" font-size="12" fill="#8b95a5" letter-spacing="1">보드</text>
+        <rect x="14" y="142" width="204" height="36" rx="8" fill="#334059"/>
+        <circle cx="36" cy="160" r="5" fill="#6c8cff"/><text x="52" y="165" font-size="15" fill="#fff">디자인팀</text><text x="200" y="165" font-size="12" fill="#a9b3c4" text-anchor="end">12</text>
+        <circle cx="36" cy="204" r="5" fill="#4cc38a"/><text x="52" y="209" font-size="15" fill="#c9d1dd">개발팀</text><text x="200" y="209" font-size="12" fill="#7d8899" text-anchor="end">21</text>
+        <circle cx="36" cy="248" r="5" fill="#f5a524"/><text x="52" y="253" font-size="15" fill="#c9d1dd">마케팅</text><text x="200" y="253" font-size="12" fill="#7d8899" text-anchor="end">8</text>
+        <text x="24" y="294" font-size="14" fill="#8b95a5">+ 새 보드</text>
+        <circle cx="38" cy="722" r="14" fill="#56627a"/><text x="38" y="727" font-size="12" fill="#fff" text-anchor="middle">김</text><text x="62" y="727" font-size="14" fill="#c9d1dd">김하늘</text>
+        <rect x="232" y="36" width="1048" height="64" fill="#fff"/>
+        <line x1="232" y1="100" x2="1280" y2="100" stroke="#e3e6ea"/>
+        <rect x="256" y="50" width="420" height="36" rx="8" fill="#f1f3f6" stroke="#dde1e6"/>
+        <circle cx="278" cy="66" r="7" fill="none" stroke="#8b95a5" stroke-width="2"/><line x1="283" y1="71" x2="288" y2="76" stroke="#8b95a5" stroke-width="2"/>
+        <text x="298" y="73" font-size="14" fill="#98a1ad">제목 또는 #태그로 검색</text>
+        <rect x="1100" y="50" width="156" height="36" rx="8" fill="#3a5ccc"/>
+        <text x="1178" y="73" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">+ 새 할 일</text>
+        <text x="256" y="142" font-size="22" font-weight="700" fill="#1b1f24">디자인팀 보드</text>
+        <text x="256" y="186" font-size="15" font-weight="600" fill="#3a5ccc">전체 12</text>
+        <rect x="256" y="194" width="58" height="3" rx="1.5" fill="#3a5ccc"/>
+        <text x="340" y="186" font-size="15" fill="#6b7480">진행 중 5</text>
+        <text x="440" y="186" font-size="15" fill="#6b7480">완료 7</text>
+        <line x1="256" y1="198" x2="1256" y2="198" stroke="#e3e6ea"/>
+        <g id="cards"></g>
+      </svg>
+    </div>
+    <figcaption>할 일 목록 — 샘플 데이터 「디자인팀 보드」(할 일 12건)</figcaption>
+  </figure>
+  <ol class="anno-list">
+    <li data-n="1"><b>보드 목록</b> — 내가 속한 보드 목록. 누르면 해당 보드의 할 일로 목록이 바뀜. 오른쪽 숫자는 보드의 할 일 수.</li>
+    <li data-n="2"><b>검색 상자</b> — 제목이나 <a class="term" data-term="tag">태그</a>로 할 일 찾기. 자세한 방법은 <a href="#/m-tasks/find">할 일 찾기</a>.</li>
+    <li data-n="3"><b>상태 탭</b> — 전체 · 진행 중 · 완료 중 하나로 목록 거르기. 숫자는 탭마다 해당하는 할 일 수.</li>
+    <li data-n="4"><b>할 일 카드</b> — 상태, 마감일, 제목, 태그, 담당자를 카드 한 장에 표시. 누르면 <a href="#/m-detail">할 일 상세</a> 화면 열림.</li>
+    <li data-n="5"><b>새 할 일 버튼</b> — <a href="#/m-add">할 일 추가</a> 화면 열기.</li>
+  </ol>
+
+  <h2 data-id="find">할 일 찾기</h2>
+  <ol class="steps">
+    <li><span class="n-ref" data-n="2"></span> 검색 상자 누름.</li>
+    <li>제목 일부, 또는 <code>#디자인</code>처럼 #을 붙인 태그 입력.</li>
+    <li>입력하는 동안 목록이 바로 걸러짐. 검색어를 지우면 전체 목록으로 돌아감.</li>
+  </ol>
+  <h3 data-id="find-tags">태그 여러 개로 찾기</h3>
+  <p>태그 사이를 띄어 쓰면 모든 태그를 가진 할 일만 남음. 예: <code>#디자인 #긴급</code></p>
+  <div class="callout tip"><span class="label">팁</span>입력 칸에 커서가 없을 때 <kbd>/</kbd> 키를 누르면 바로 검색 상자로 이동.</div>
+
+  <h2 data-id="status">상태 바꾸기</h2>
+  <p>할 일의 <a class="term" data-term="status">상태</a>는 대기 → 진행 중 → 완료 순서로 바뀜.</p>
+  <ol class="steps">
+    <li><span class="n-ref" data-n="4"></span> 할 일 카드에 마우스를 올림.</li>
+    <li>카드 왼쪽 위 상태 표시 누름.</li>
+    <li>바꿀 상태 선택. 목록과 <span class="n-ref" data-n="3"></span> 상태 탭 숫자가 함께 갱신됨.</li>
+  </ol>
+  <div class="callout note"><span class="label">참고</span>완료한 할 일은 30일 뒤 <a class="term" data-term="archive">보관함</a>으로 옮겨짐. 보관 기간은 운영자가 바꿀 수 있음 — <a href="#/m-retention">보관 정책</a> 참고.</div>
+  <div class="callout warn"><span class="label">주의</span>완료에서 대기로 바로 되돌리기 불가. 진행 중을 거쳐야 함.</div>
+</article>
+
+<article class="page" data-page="m-add" data-book="manual" data-title="할 일 추가" data-aud="사용자" hidden>
+  <h1>할 일 추가</h1>
+  <p class="lead">보드에 새 할 일을 등록하는 화면. <a href="#/m-tasks/screen">할 일 목록</a>의 새 할 일 버튼으로 열림.</p>
+  <h2 data-id="screen">화면 구성</h2>
+  <div class="callout note"><span class="label">목업</span>본문 생략. 실제로는 할 일 목록과 같은 형식(캡처 + 번호 상자 + 영역 설명)으로 작성.</div>
+  <h2 data-id="fields">입력 항목</h2>
+  <table>
+    <tr><th>항목</th><th>필수</th><th>설명</th></tr>
+    <tr><td>제목</td><td>예</td><td>100자 이내</td></tr>
+    <tr><td>담당자</td><td>아니요</td><td>보드 구성원 중 한 명</td></tr>
+    <tr><td>마감일</td><td>아니요</td><td>마감 하루 전 담당자에게 메일 발송</td></tr>
+    <tr><td><a class="term" data-term="tag">태그</a></td><td>아니요</td><td># 없이 입력해도 자동으로 붙음</td></tr>
+  </table>
+</article>
+
+<article class="page" data-page="m-s-data" data-book="manual" data-title="데이터 관리" hidden>
+  <h1>데이터 관리</h1>
+  <p class="lead">Taskboard 데이터를 안전하게 지키는 운영 작업. 백업 · 복원과, 오래된 할 일을 정리하는 보관 정책으로 구성.</p>
+  <div class="callout warn"><span class="label">주의</span>이 섹션의 작업은 모든 사용자에게 영향을 줌. 운영자 권한 필요.</div>
+</article>
+
+<article class="page" data-page="m-backup" data-book="manual" data-title="백업과 복원" data-aud="운영자" hidden>
+  <h1>백업과 복원</h1>
+  <p class="lead">데이터를 안전하게 보관하고, 문제가 생겼을 때 이전 상태로 되돌리는 방법.</p>
+  <h2 data-id="auto">자동 백업</h2>
+  <p>매일 03:00에 데이터 파일을 <code>data/backup</code> 폴더로 복사. 최근 14개만 남기고 오래된 <a class="term" data-term="backup">백업 파일</a>부터 지움.</p>
+  <h2 data-id="manual">수동 백업</h2>
+  <ol class="steps">
+    <li>설정 화면의 백업 탭 열기.</li>
+    <li>지금 백업 누름. 완료되면 파일 이름이 목록 맨 위에 나타남.</li>
+  </ol>
+  <h2 data-id="restore">복원</h2>
+  <ol class="steps">
+    <li>백업 탭에서 되돌릴 날짜의 파일 선택.</li>
+    <li>복원 누름. 앱이 잠시 읽기 전용으로 바뀜.</li>
+    <li>완료 알림 확인 후 사용자에게 다시 접속하도록 안내.</li>
+  </ol>
+  <div class="callout warn"><span class="label">주의</span>복원하면 현재 데이터를 덮어씀. 복원 전에 반드시 수동 백업 먼저.</div>
+</article>
+
+<article class="page" data-page="m-retention" data-book="manual" data-title="보관 정책" data-aud="운영자" hidden>
+  <h1>보관 정책</h1>
+  <p class="lead">완료한 할 일을 <a class="term" data-term="archive">보관함</a>으로 옮기는 시점을 정하는 설정.</p>
+  <h2 data-id="change">보관 기간 바꾸기</h2>
+  <ol class="steps">
+    <li>설정 화면의 보관 탭 열기.</li>
+    <li>보관까지 걸리는 날 수 입력(기본 30일, 0이면 보관 안 함).</li>
+    <li>저장 누름. 다음 날 03:00부터 적용.</li>
+  </ol>
+  <div class="callout note"><span class="label">참고</span>보관된 할 일은 목록에서만 사라짐. 검색과 복원은 계속 가능.</div>
+</article>
+
+<article class="page" data-page="m-glossary" data-book="manual" data-title="용어 사전" data-glossary hidden>
+  <h1>용어 사전</h1>
+  <p class="lead">이 설명서에서 쓰는 주요 용어의 정본. 본문의 점선 밑줄 낱말이 모두 여기로 연결됨.</p>
+  <div class="gl-body"></div>
+</article>
+
+<!-- ═══════════════ 개발 인수인계 (내부용, 별도 파일로 나감) ═══════════════ -->
+
+<article class="page" data-page="h-overview" data-book="handover" data-title="한눈에 보기" data-src="src/ui, src/server, src/jobs" hidden>
+  <h1>한눈에 보기</h1>
+  <p class="lead">Taskboard 전체 구조를 그림 한 장으로 정리. 화면에서 시작한 요청이 DB까지 가는 길과, 그 옆에서 따로 도는 작업 두 가지.</p>
+
+  <h2 data-id="map">전체 구조</h2>
+  <figure class="diagram">
+    <svg class="dg" viewBox="0 0 760 330" role="img" aria-label="Taskboard 전체 구조">
+      <defs><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b95a5"/></marker></defs>
+      <g class="edge" data-step="1"><path d="M210 78H282" marker-end="url(#arrB)"/><text x="246" y="68">호출</text></g>
+      <g class="edge" data-step="2"><path d="M475 78H547" marker-end="url(#arrB)"/><text x="511" y="68">HTTP</text></g>
+      <g class="edge" data-step="3"><path d="M670 116V223" marker-end="url(#arrB)"/><text x="680" y="174" style="text-anchor:start">읽기 · 쓰기</text></g>
+      <g class="edge" data-step="5"><path d="M475 264H547" marker-end="url(#arrB)"/><text x="511" y="254">복사</text></g>
+      <g class="edge" data-step="6"><path d="M610 116V165H115V223" marker-end="url(#arrB)"/><text x="330" y="157">마감 하루 전</text></g>
+      <g class="node ui" data-step="1"><rect x="20" y="40" width="190" height="76" rx="12"/><text class="t" x="115" y="74">화면</text><text class="s" x="115" y="98">React · src/ui</text></g>
+      <g class="node logic" data-step="2"><rect x="285" y="40" width="190" height="76" rx="12"/><text class="t" x="380" y="74">상태 저장소</text><text class="s" x="380" y="98">src/ui/store</text></g>
+      <g class="node logic" data-step="3"><rect x="550" y="40" width="190" height="76" rx="12"/><text class="t" x="645" y="74">API 서버</text><text class="s" x="645" y="98">Express · src/server</text></g>
+      <g class="node data" data-step="4"><rect x="550" y="226" width="190" height="76" rx="12"/><text class="t" x="645" y="260">DB</text><text class="s" x="645" y="284">SQLite · data/app.db</text></g>
+      <g class="node ops" data-step="5"><rect x="285" y="226" width="190" height="76" rx="12"/><text class="t" x="380" y="260">백업 작업</text><text class="s" x="380" y="284">매일 03:00 · src/jobs</text></g>
+      <g class="node ext" data-step="6"><rect x="20" y="226" width="190" height="76" rx="12"/><text class="t" x="115" y="260">메일 알림</text><text class="s" x="115" y="284">외부 SMTP</text></g>
+      <g class="dbadge" data-step="1"><circle cx="20" cy="40" r="13"/><text x="20" y="40">1</text></g>
+      <g class="dbadge" data-step="2"><circle cx="285" cy="40" r="13"/><text x="285" y="40">2</text></g>
+      <g class="dbadge" data-step="3"><circle cx="550" cy="40" r="13"/><text x="550" y="40">3</text></g>
+      <g class="dbadge" data-step="4"><circle cx="550" cy="226" r="13"/><text x="550" y="226">4</text></g>
+      <g class="dbadge" data-step="5"><circle cx="285" cy="226" r="13"/><text x="285" y="226">5</text></g>
+      <g class="dbadge" data-step="6"><circle cx="20" cy="226" r="13"/><text x="20" y="226">6</text></g>
+    </svg>
+  </figure>
+  <div class="legend"><span><i class="ui"></i>화면</span><span><i class="logic"></i>로직</span><span><i class="data"></i>데이터</span><span><i class="ops"></i>운영 작업</span><span><i class="ext"></i>외부</span><span>→ 데이터 흐름</span></div>
+  <ol class="anno-list">
+    <li data-n="1"><b>화면</b> — 사용자가 버튼을 누르면 화면 컴포넌트가 <a class="term" data-term="store">상태 저장소</a>의 함수 호출. 화면은 서버를 직접 부르지 않음.</li>
+    <li data-n="2"><b>상태 저장소</b> — API 서버에 HTTP 요청을 보내고, 응답을 받아 화면에 반영.</li>
+    <li data-n="3"><b>API 서버</b> — 요청 검사 후 <a class="term" data-term="transition">상태 전이 규칙</a> 확인, 통과하면 DB에 기록.</li>
+    <li data-n="4"><b>DB</b> — 모든 데이터가 SQLite 파일 하나에 저장. 구조 변경은 <a class="term" data-term="migration">마이그레이션</a>으로만.</li>
+    <li data-n="5"><b>백업 작업</b> — 매일 03:00 DB 파일을 복사. 운영 절차는 <a class="xbook" data-label="사용 설명서" href="?book=manual#/m-backup">백업과 복원</a>.</li>
+    <li data-n="6"><b>메일 알림</b> — 마감 하루 전 담당자에게 메일 발송. 접속 정보는 환경 변수 <code>SMTP_URL</code> — 값은 <a href="#/h-pitfalls/secrets">이 문서에 싣지 않음</a>.</li>
+  </ol>
+
+  <h2 data-id="first-files">처음 볼 파일</h2>
+  <table>
+    <tr><th>파일</th><th>하는 일</th><th>고칠 때</th></tr>
+    <tr><td><code>src/ui/pages/TaskList.tsx</code></td><td>할 일 목록 화면</td><td>설명서 <a class="xbook" data-label="사용 설명서" href="?book=manual#/m-tasks">할 일 목록</a> 화면도 다시 캡처</td></tr>
+    <tr><td><code>src/ui/store/tasks.ts</code></td><td>할 일 상태 저장소</td><td>API 응답 형식이 바뀌면 여기부터</td></tr>
+    <tr><td><code>src/server/rules.ts</code></td><td>상태 전이 규칙(정본)</td><td><code>src/ui/rules.ts</code>와 반드시 함께</td></tr>
+    <tr><td><code>src/db/migrations/</code></td><td>DB 구조 변경 스크립트</td><td>기존 파일 수정 금지, 새 번호로 추가</td></tr>
+  </table>
+  <div class="callout danger"><span class="label">위험</span>상태 전이 규칙이 서버와 화면 두 곳에 있음. 한쪽만 고치면 화면에서는 되는데 저장은 거절되는 문제 발생 — <a href="#/h-pitfalls/state">고칠 때 주의할 점</a>.</div>
+</article>
+
+<article class="page" data-page="h-folders" data-book="handover" data-title="폴더 지도" data-src="/" hidden>
+  <h1>폴더 지도</h1>
+  <p class="lead">저장소 폴더마다 맡은 일. 처음 고칠 곳을 찾을 때 쓰는 지도.</p>
+  <h2 data-id="tree">최상위 구조</h2>
+<pre><code>taskboard/
+├─ src/
+│  ├─ ui/            화면 (React)
+│  │  ├─ pages/      화면 단위 컴포넌트
+│  │  ├─ store/      상태 저장소
+│  │  └─ rules.ts    상태 전이 규칙 — 화면 쪽 사본
+│  ├─ server/        API 서버 (Express)
+│  │  └─ rules.ts    상태 전이 규칙 — 정본
+│  ├─ db/            DB 연결 · 마이그레이션
+│  └─ jobs/          백업 · 메일 알림
+├─ data/             app.db · backup/   (git 제외)
+├─ scripts/seed.ts   샘플 데이터
+└─ tests/</code></pre>
+  <h2 data-id="where">이럴 땐 여기</h2>
+  <table>
+    <tr><th>하고 싶은 일</th><th>고칠 곳</th></tr>
+    <tr><td>화면에 버튼 하나 추가</td><td><code>src/ui/pages/</code> → 필요하면 <code>src/ui/store/</code></td></tr>
+    <tr><td>새 상태 추가</td><td><a href="#/h-pitfalls/state">주의점</a> 먼저 읽고 <code>rules.ts</code> 두 곳 + 마이그레이션</td></tr>
+    <tr><td>백업 시각 변경</td><td><code>src/jobs/backup.ts</code>의 일정 문자열</td></tr>
+  </table>
+</article>
+
+<article class="page" data-page="h-changes" data-book="handover" data-title="최근 주요 변경" data-src="CHANGELOG.md, git tag" hidden>
+  <h1>최근 주요 변경</h1>
+  <p class="lead">최근 릴리스 3개 기준 정리. 전체 기록은 저장소의 <code>CHANGELOG.md</code>.</p>
+  <h2 data-id="v140">보관함 추가</h2>
+  <p class="release"><b>v1.4.0</b> 2026-11-28</p>
+  <p>완료 후 일정 기간이 지난 할 일을 <a class="term" data-term="archive">보관함</a>으로 옮기는 기능. 상태에 「보관됨」이 추가되면서 <a class="term" data-term="transition">상태 전이 규칙</a> 두 곳이 모두 바뀜.</p>
+  <div class="callout warn"><span class="label">영향</span>상태 값을 문자열로 비교하는 코드가 있으면 「보관됨」을 빠뜨리기 쉬움 — <a href="#/h-pitfalls/state">주의점</a>.</div>
+  <h2 data-id="v130">태그 검색</h2>
+  <p class="release"><b>v1.3.0</b> 2026-10-14</p>
+  <p>검색어 해석기 <code>src/ui/search/parse.ts</code> 신설. 단위 테스트 <code>tests/search.test.ts</code> 있음 — 검색 문법을 바꾸면 여기부터.</p>
+  <h2 data-id="v120">SQLite 전환</h2>
+  <p class="release"><b>v1.2.0</b> 2026-09-02</p>
+  <p>저장소를 JSON 파일에서 SQLite로 전환. 옛 JSON 가져오기 코드 <code>src/db/import-legacy.ts</code>는 v2.0에서 제거 예정.</p>
+</article>
+
+<article class="page" data-page="h-pitfalls" data-book="handover" data-title="고칠 때 주의할 점" data-src="src/server/rules.ts, src/ui/rules.ts, src/jobs" hidden>
+  <h1>고칠 때 주의할 점</h1>
+  <p class="lead">모르고 고치면 사고가 나는 곳 모음. 새 기능을 넣기 전에 한 번씩 확인.</p>
+  <h2 data-id="state">상태 전이 규칙이 두 곳에 있음</h2>
+  <p>서버의 <code>src/server/rules.ts</code>가 정본, 화면의 <code>src/ui/rules.ts</code>는 버튼을 미리 막기 위한 사본. 화면을 빠르게 반응시키려고 일부러 둔 중복.</p>
+  <div class="callout danger"><span class="label">위험</span>한쪽만 고치면 화면에서는 바뀌는데 저장은 거절되는 문제 발생. 사용자에게는 「저장 실패」로만 보임.</div>
+  <ol class="steps">
+    <li>서버 <code>rules.ts</code> 수정.</li>
+    <li>화면 <code>rules.ts</code>를 같은 표로 수정.</li>
+    <li><code>npm test</code> — <code>tests/rules.test.ts</code>가 두 표가 같은지 검사.</li>
+  </ol>
+  <h2 data-id="backup-lock">백업 중 DB 잠금</h2>
+  <p>03:00 백업 동안 쓰기가 약 2초 대기. 대량 작업 스크립트는 이 시각을 피함.</p>
+  <h2 data-id="utc">날짜는 UTC로 저장</h2>
+  <p>DB에는 UTC, 화면 표시만 현지 시각. 마감일 비교 같은 로직에 현지 시각을 쓰면 하루 어긋남.</p>
+  <h2 data-id="secrets">접속 정보</h2>
+  <p>메일 발송 계정은 환경 변수 <code>SMTP_URL</code>로 주입. 실제 값은 이 문서에 싣지 않음 — 운영 담당에게 받음.</p>
+  <p>예시: <code>SMTP_URL=</code><span class="redacted">[가림: 접속 주소]</span></p>
+</article>
+
+<article class="page" data-page="h-glossary" data-book="handover" data-title="용어 사전" data-glossary hidden>
+  <h1>용어 사전</h1>
+  <p class="lead">사용 설명서와 같은 정본에서 만든 용어 사전. 개발 용어 포함.</p>
+  <div class="gl-body"></div>
+</article>
+
+  </main>
+
+  <aside class="pagetoc" id="pagetoc" aria-label="이 페이지 목차">
+    <div class="toc-title" id="tocTitle">이 페이지</div>
+    <ul id="tocList"></ul>
+    <a class="toc-top" href="#" id="toTop">↑ 맨 위로</a>
+  </aside>
+</div>
+
+<div id="tip" class="tip" hidden></div>
+<div id="search" class="search" hidden>
+  <div class="search-box" role="dialog" aria-label="검색">
+    <input id="q" placeholder="페이지 · 제목 · 용어 · 본문 검색" autocomplete="off">
+    <ul id="results"></ul>
+    <div class="search-foot"><kbd>↑</kbd><kbd>↓</kbd> 이동 <kbd>Enter</kbd> 열기 <kbd>Esc</kbd> 닫기</div>
+  </div>
+</div>
+<div id="lightbox" class="lightbox" hidden></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // 목업 한정: ?book=handover 로 인수인계 목업을 봄. 실제 결과물은 책마다 별도 파일
+  var BOOK = /[?&]book=handover\b/.test(location.search) ? "handover" : "manual";
+
+  // ── 책 구조: 빌더가 book.yml + 폴더 구조에서 만들어 넣을 부분 ──
+  //   파트(묶음 이름) > 섹션(개요 페이지, 접고 펴기) > 페이지 — 3단계
+  var BOOKS = {
+    manual: {
+      product: "Taskboard", kind: "사용 설명서", home: "m-home",
+      meta: ["Taskboard v1.4.0", "2026-12-09 발행", "문의 support@example.com", "© 2026 Taskboard 팀"],
+      tree: [
+        { part: "시작하기", items: ["m-home", "m-map"] },
+        { part: "사용자 안내", items: [
+          { section: "m-s-tasks", pages: ["m-tasks", "m-add", "m-detail"] },
+          { section: "m-s-board", pages: ["m-board-new", "m-board-invite"] },
+          { section: "m-s-notify", pages: ["m-notify-due", "m-notify-settings"] } ] },
+        { part: "운영자 안내", items: [
+          { section: "m-s-install", pages: ["m-install", "m-accounts"] },
+          { section: "m-s-data", pages: ["m-backup", "m-retention"] } ] },
+        { part: "부록", items: ["m-faq", "m-glossary"] }
+      ]
+    },
+    handover: {
+      product: "Taskboard", kind: "개발 인수인계", home: "h-overview",
+      meta: ["Taskboard v1.4.0", "원본 커밋 a1b2c3d", "2026-12-09 빌드", "민감 정보 검사 통과 · 가림 2건"],
+      tree: [
+        { part: "시작하기", items: ["h-overview", "h-build"] },
+        { part: "구조", items: ["h-folders",
+          { section: "h-s-modules", pages: ["h-mod-ui", "h-mod-api", "h-mod-db"] } ] },
+        { part: "변경과 주의점", items: ["h-changes", "h-pitfalls"] },
+        { part: "부록", items: ["h-glossary"] }
+      ]
+    }
+  };
+  // 목업에서 본문을 생략한 페이지 (제목 · 요약만)
+  var STUBS = {
+    "m-detail": ["할 일 상세", "할 일 한 건의 모든 정보와 댓글 · 변경 기록을 보는 화면.", "사용자"],
+    "m-s-board": ["보드", "할 일을 묶는 보드를 만들고 구성원을 관리하는 방법."],
+    "m-board-new": ["보드 만들기", "새 보드를 만들고 이름 · 색을 정하는 방법.", "사용자"],
+    "m-board-invite": ["구성원 초대", "보드에 구성원을 초대하고 권한을 정하는 방법.", "사용자"],
+    "m-s-notify": ["알림", "마감 알림 메일과 앱 안 알림을 받는 방법."],
+    "m-notify-due": ["마감 알림", "마감 하루 전 담당자에게 가는 메일의 내용과 받는 조건.", "사용자"],
+    "m-notify-settings": ["알림 설정", "알림을 끄거나 받는 시각을 바꾸는 방법.", "사용자"],
+    "m-s-install": ["설치와 설정", "Taskboard를 처음 설치하고 사용자 계정을 준비하는 과정."],
+    "m-install": ["설치", "설치 파일 실행부터 첫 실행 확인까지.", "운영자"],
+    "m-accounts": ["계정 관리", "사용자 계정 추가 · 잠금 해제 · 삭제.", "운영자"],
+    "m-faq": ["자주 묻는 질문", "사용 중 자주 나오는 질문과 답."],
+    "h-build": ["빌드와 실행", "개발 환경 준비부터 배포 빌드까지."],
+    "h-s-modules": ["핵심 모듈", "화면 · API 서버 · DB 세 계층을 하나씩 설명."],
+    "h-mod-ui": ["화면 계층", "React 화면과 상태 저장소의 관계."],
+    "h-mod-api": ["API 서버", "요청 처리 순서와 상태 전이 규칙 검사."],
+    "h-mod-db": ["DB와 마이그레이션", "SQLite 구조와 마이그레이션 추가 방법."]
+  };
+  var AUD = { all: "공통", user: "사용자", ops: "운영자", dev: "개발자" };
+
+  // ── 용어 정본: 빌더가 glossary.md 에서 만들어 넣을 부분. 설명서에는 dev 용어가 아예 실리지 않음 ──
+  var GLOSSARY = [
+    { id: "board", term: "보드", en: "board", aud: "all", def: "할 일을 묶는 단위. 팀이나 프로젝트마다 하나씩 만듦. 보드마다 구성원과 권한이 따로 있음." },
+    { id: "task", term: "할 일", en: "task", aud: "all", def: "보드에 올리는 작업 한 건. 제목 · 담당자 · 마감일 · 태그 · 상태를 가짐." },
+    { id: "status", term: "상태", en: "status", aud: "all", def: "할 일의 진행 단계. 대기 → 진행 중 → 완료 순으로 바뀌며, 완료 후 보관 기간이 지나면 보관됨." },
+    { id: "archive", term: "보관함", en: "archive", aud: "all", def: "보관 기간이 지난 완료 할 일이 옮겨지는 곳. 목록에는 안 보이지만 검색과 복원 가능." },
+    { id: "tag", term: "태그", en: "tag", aud: "user", def: "할 일에 붙이는 짧은 분류 이름. #으로 시작. 검색과 거르기에 씀." },
+    { id: "backup", term: "백업 파일", en: "backup file", aud: "ops", def: "DB 파일의 하루 단위 사본. data/backup 폴더에 날짜 이름으로 저장. 최근 14개 보관." },
+    { id: "member", term: "구성원", en: "member", aud: "all", def: "보드에 초대된 사람. 보기 · 편집 · 관리 중 하나의 권한을 가짐." },
+    { id: "assignee", term: "담당자", en: "assignee", aud: "all", def: "할 일을 맡은 구성원 한 명. 마감 알림을 받는 사람." },
+    { id: "due", term: "마감일", en: "due date", aud: "all", def: "할 일을 끝내야 하는 날. 하루 전에 담당자에게 알림 메일 발송." },
+    { id: "retention", term: "보관 기간", en: "retention period", aud: "ops", def: "완료한 할 일이 보관함으로 옮겨지기까지의 날 수. 기본 30일." },
+    { id: "readonly", term: "읽기 전용 모드", en: "read-only mode", aud: "ops", def: "복원 중 데이터 변경을 막는 상태. 보기만 가능." },
+    { id: "role", term: "권한", en: "role", aud: "all", def: "구성원이 보드에서 할 수 있는 일의 범위. 보기 · 편집 · 관리 세 단계." },
+    { id: "filter", term: "거르기", en: "filter", aud: "user", def: "조건에 맞는 할 일만 목록에 남기는 것. 상태 탭과 검색이 이에 해당." },
+    { id: "transition", term: "상태 전이 규칙", en: "state transition rule", aud: "dev", def: "어떤 상태에서 어떤 상태로 바뀔 수 있는지 정한 표. 서버(정본)와 화면(사본) 두 곳에 있음." },
+    { id: "store", term: "상태 저장소", en: "store", aud: "dev", def: "화면이 쓰는 데이터를 한곳에 모아 두는 계층. 화면은 서버가 아니라 이 저장소를 바라봄." },
+    { id: "migration", term: "마이그레이션", en: "migration", aud: "dev", def: "DB 구조를 바꾸는 스크립트. 앱 시작 때 번호 순서대로 한 번씩 실행됨." },
+    { id: "seed", term: "시드 데이터", en: "seed data", aud: "dev", def: "개발 · 캡처용으로 미리 채우는 샘플 데이터. npm run seed 로 넣음." },
+    { id: "api", term: "API", en: "Application Programming Interface", aud: "dev", def: "화면이 서버에 데이터를 요청하는 통로. Taskboard는 HTTP + JSON." }
+  ];
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var B = BOOKS[BOOK];
+
+  // 다른 책의 페이지는 문서에서 제거 (실제 결과물에는 애초에 없음)
+  $$("article.page").forEach(function (a) { if (a.dataset.book !== BOOK) a.remove(); });
+
+  // ── 트리에서 순서 · 소속 계산 ──
+  var order = [], partOf = {}, secOf = {}, sections = {};
+  B.tree.forEach(function (g) {
+    g.items.forEach(function (it) {
+      if (typeof it === "string") { order.push(it); partOf[it] = g.part; return; }
+      sections[it.section] = it.pages; order.push(it.section); partOf[it.section] = g.part;
+      it.pages.forEach(function (p) { order.push(p); partOf[p] = g.part; secOf[p] = it.section; });
+    });
+  });
+
+  // 생략 페이지 생성 (목업 한정)
+  order.forEach(function (id) {
+    if ($('article[data-page="' + id + '"]') || !STUBS[id]) return;
+    var s = STUBS[id], isSec = !!sections[id];
+    $("#content").insertAdjacentHTML("beforeend",
+      '<article class="page" data-page="' + id + '" data-book="' + BOOK + '" data-title="' + s[0] + '"' + (s[2] ? ' data-aud="' + s[2] + '"' : "") + (isSec ? "" : " data-stub") + " hidden>" +
+      "<h1>" + s[0] + '</h1><p class="lead">' + s[1] + "</p>" +
+      (isSec ? "" : '<h2 data-id="body">본문</h2><div class="callout note"><span class="label">목업</span>본문 생략. 실제로는 캡처 + 번호 상자 + 단계 설명으로 채움.</div>') + "</article>");
+  });
+  var pages = {}; $$("article.page").forEach(function (a) { pages[a.dataset.page] = a; });
+  function title(id) { return pages[id].dataset.title; }
+  function summary(id) { var l = $(".lead", pages[id]); return l ? l.textContent.split(/(?<=\.)\s/)[0] : ""; }
+
+  // ── 섹션 개요: 하위 페이지 카드 (제목 · 요약 · 그 페이지의 소제목) ──
+  Object.keys(sections).forEach(function (sid) {
+    var art = pages[sid]; if (!art) return;
+    var cards = sections[sid].map(function (p) {
+      var a = pages[p], aud = a.dataset.aud;
+      var heads = a.hasAttribute("data-stub") ? [] : $$("h2", a).map(function (h) { return h.textContent.trim(); });
+      return '<a class="ov-card" href="#/' + p + '"><span class="ov-t">' + esc(title(p)) +
+        (aud ? ' <span class="chip aud' + (aud === "운영자" ? " ops" : "") + '">' + esc(aud) + "</span>" : "") + "</span>" +
+        '<span class="ov-s">' + esc(summary(p)) + "</span>" +
+        (heads.length ? '<span class="ov-h">' + heads.map(esc).join(" · ") + "</span>" : "") + "</a>";
+    }).join("");
+    art.insertAdjacentHTML("beforeend", '<h2 data-id="contents">이 섹션의 내용</h2><div class="ov-grid">' + cards + "</div>");
+  });
+
+  // ── 목업용 가짜 앱 화면의 카드 (실제로는 캡처 PNG) ──
+  (function drawCards() {
+    var g = $("#cards"); if (!g) return;
+    var C = { "진행 중": "#3a5ccc", "대기": "#8b95a5", "완료": "#2f8a5b" };
+    var AV = { "김하늘": "#6c8cff", "이도윤": "#4cc38a", "박서연": "#f5a524", "최민준": "#e5484d", "정예린": "#a173e0" };
+    var data = [
+      ["메인 배너 시안", "#디자인", "김하늘", "12/12", "진행 중"], ["아이콘 세트 정리", "#디자인", "이도윤", "12/15", "진행 중"], ["온보딩 화면 검토", "#UX", "박서연", "12/10", "진행 중"],
+      ["색상 토큰 정의", "#시스템", "김하늘", "12/18", "대기"], ["로그인 화면 개선", "#UX", "최민준", "12/08", "완료"], ["인쇄물 교정", "#편집", "정예린", "12/20", "대기"],
+      ["뉴스레터 템플릿", "#편집", "정예린", "12/22", "대기"], ["접근성 점검", "#UX", "박서연", "12/05", "완료"], ["로고 가이드 갱신", "#디자인", "이도윤", "12/03", "완료"]
+    ];
+    var out = "";
+    data.forEach(function (c, i) {
+      var x = 256 + (i % 3) * 338, y = 216 + Math.floor(i / 3) * 168, col = C[c[4]], tw = 18 + c[1].length * 12.5;
+      out += '<g transform="translate(' + x + "," + y + ')">' +
+        '<rect width="324" height="152" rx="10" fill="#fff" stroke="#e3e6ea"/>' +
+        '<circle cx="26" cy="28" r="5" fill="' + col + '"/><text x="38" y="33" font-size="13" font-weight="600" fill="' + col + '">' + c[4] + "</text>" +
+        '<text x="304" y="33" font-size="13" fill="#98a1ad" text-anchor="end">' + c[3] + "</text>" +
+        '<text x="20" y="68" font-size="17" font-weight="700" fill="#1b1f24">' + c[0] + "</text>" +
+        '<rect x="20" y="82" width="' + tw + '" height="24" rx="12" fill="#eef1fb"/><text x="' + (20 + tw / 2) + '" y="99" font-size="12.5" fill="#3a5ccc" text-anchor="middle">' + c[1] + "</text>" +
+        '<line x1="20" y1="118" x2="304" y2="118" stroke="#eef0f3"/>' +
+        '<circle cx="31" cy="135" r="10" fill="' + AV[c[2]] + '"/><text x="31" y="139.5" font-size="11" fill="#fff" text-anchor="middle">' + c[2].charAt(0) + "</text>" +
+        '<text x="48" y="140" font-size="13.5" fill="#4a525c">' + c[2] + "</text></g>";
+    });
+    g.innerHTML = out;
+  })();
+
+  // ── 용어: 이 책에 실을 용어만 (설명서 = 공통·사용자·운영자, 인수인계 = 전부) ──
+  var GLB = GLOSSARY.filter(function (g) { return BOOK === "handover" || g.aud !== "dev"; });
+  var GL = {}; GLB.forEach(function (g) { GL[g.id] = g; });
+  var REFS = {};
+  $$("a.term").forEach(function (a) {
+    var p = a.closest("article").dataset.page, id = a.dataset.term;
+    REFS[id] = REFS[id] || [];
+    if (REFS[id].indexOf(p) < 0) REFS[id].push(p);
+  });
+
+  // 초성 (가나다 색인)
+  var CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ", CHO1 = { "ㄲ": "ㄱ", "ㄸ": "ㄷ", "ㅃ": "ㅂ", "ㅆ": "ㅅ", "ㅉ": "ㅈ" };
+  var LETTERS = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".split("");
+  var SYL = {}; "가나다라마바사아자차카타파하".split("").forEach(function (s, i) { SYL[LETTERS[i]] = s; });
+  function lbl(k) { return SYL[k] || k; }   // 자음 단독 글리프는 작게 보여서 음절로 표시
+  function initial(t) {
+    var c = t.charCodeAt(0);
+    if (c >= 0xac00 && c <= 0xd7a3) { var k = CHO.charAt(Math.floor((c - 0xac00) / 588)); return CHO1[k] || k; }
+    var ch = t.charAt(0).toUpperCase(); return /[A-Z]/.test(ch) ? "A–Z" : "#";
+  }
+
+  // ── 용어 사전: 한 줄형 목록 · 초성별 묶음 · 거르기 ──
+  $$("article[data-glossary]").forEach(function (art) {
+    var items = GLB.slice().sort(function (x, y) { return x.term.localeCompare(y.term, "ko"); });
+    var groups = {}; items.forEach(function (g) { var k = initial(g.term); (groups[k] = groups[k] || []).push(g); });
+    var keys = LETTERS.concat(["A–Z", "#"]);
+    var auds = BOOK === "manual" ? ["all", "user", "ops"] : ["all", "user", "ops", "dev"];
+    var h = '<div class="gl-tools"><div class="gl-filter"><input id="glq" placeholder="용어 · 뜻 바로 거르기" autocomplete="off">' +
+      '<span class="gl-aud"><button class="on" data-aud="">전체</button>' + auds.map(function (k) { return '<button data-aud="' + k + '">' + AUD[k] + "</button>"; }).join(" ") + "</span></div>" +
+      '<div class="gl-index">' + keys.filter(function (k) { return k.length === 1 || groups[k]; }).map(function (k) {
+        return groups[k] ? '<a href="#/' + art.dataset.page + "/l-" + encodeURIComponent(k) + '">' + lbl(k) + "</a>" : "<span>" + lbl(k) + "</span>";
+      }).join("") + '<span class="gl-count" id="glCount"></span></div></div>';
+    keys.forEach(function (k) {
+      if (!groups[k]) return;
+      h += '<section class="gl-group"><h2 class="gl-letter" data-id="l-' + k + '">' + lbl(k) + "</h2>";
+      groups[k].forEach(function (g) {
+        var refs = (REFS[g.id] || []).filter(function (p) { return pages[p]; })
+          .map(function (p) { return '<a href="#/' + p + '">' + esc(title(p)) + "</a>"; }).join(", ");
+        h += '<div class="gl-row" id="' + art.dataset.page + "--g-" + g.id + '" data-aud="' + g.aud + '" data-text="' + esc((g.term + " " + g.en + " " + g.def).toLowerCase()) + '">' +
+          '<div class="gl-term">' + esc(g.term) + "<small>" + esc(g.en) + "</small></div>" +
+          '<div class="gl-def">' + esc(g.def) + '<span class="gl-meta"><span class="chip">' + AUD[g.aud] + "</span>" + (refs ? "→ " + refs : "") + "</span></div></div>";
+      });
+      h += "</section>";
+    });
+    h += '<p class="gl-empty" id="glEmpty" hidden>맞는 용어 없음</p>';
+    $(".gl-body", art).innerHTML = h;
+
+    var audSel = "";
+    function applyFilter() {
+      var q = $("#glq").value.trim().toLowerCase(), n = 0;
+      $$(".gl-row", art).forEach(function (r) {
+        var ok = (!q || r.dataset.text.indexOf(q) >= 0) && (!audSel || r.dataset.aud === audSel);
+        r.hidden = !ok; if (ok) n++;
+      });
+      $$(".gl-group", art).forEach(function (s) { s.hidden = !$$(".gl-row", s).some(function (r) { return !r.hidden; }); });
+      $("#glCount").textContent = n + "개 용어";
+      $("#glEmpty").hidden = n > 0;
+    }
+    $("#glq").addEventListener("input", applyFilter);
+    $$(".gl-aud button", art).forEach(function (b) {
+      b.addEventListener("click", function () {
+        audSel = b.dataset.aud;
+        $$(".gl-aud button", art).forEach(function (x) { x.classList.toggle("on", x === b); });
+        applyFilter();
+      });
+    });
+    applyFilter();
+  });
+
+  // ── 제목 id · 앵커 ──
+  $$("article.page").forEach(function (art) {
+    var i = 0;
+    $$("h2, h3", art).forEach(function (h) {
+      var sid = h.dataset.id || "s" + (++i);
+      h.dataset.sid = sid;
+      h.dataset.label = h.childNodes[0].textContent.trim();
+      h.id = art.dataset.page + "--" + sid;
+      if (!h.classList.contains("gl-letter"))
+        h.insertAdjacentHTML("beforeend", '<a class="hash" href="#/' + art.dataset.page + "/" + sid + '" aria-label="이 제목 링크">#</a>');
+    });
+  });
+
+  // ── 용어 링크: 누르면 이 책의 용어 사전 해당 줄로 ──
+  var glossPage = BOOK === "manual" ? "m-glossary" : "h-glossary";
+  $$("a.term").forEach(function (a) {
+    var g = GL[a.dataset.term];
+    if (!g) { a.classList.remove("term"); return; }
+    a.href = "#/" + glossPage + "/g-" + g.id;
+  });
+
+  // ── 화면 캡처 위 번호 상자 (좌표 데이터 → SVG 겹쳐 그리기) ──
+  function linkList(fig, ol, sel) {
+    function set(n) {
+      fig.classList.toggle("has-on", !!n);
+      $$(sel, fig).forEach(function (b) { b.classList.toggle("on", n != null && b.getAttribute("data-step") == n); });
+      if (ol) $$("li", ol).forEach(function (l) { l.classList.toggle("on", l.dataset.n == n); });
+    }
+    fig._set = set;
+    $$(sel, fig).forEach(function (b) {
+      b.addEventListener("mouseenter", function () { set(b.getAttribute("data-step")); });
+      b.addEventListener("mouseleave", function () { set(null); });
+    });
+    if (ol) $$("li", ol).forEach(function (l) {
+      l.innerHTML = '<span class="badge">' + l.dataset.n + "</span><div>" + l.innerHTML + "</div>";
+      l.addEventListener("mouseenter", function () { set(l.dataset.n); });
+      l.addEventListener("mouseleave", function () { set(null); });
+    });
+  }
+  function nextList(el) {
+    var n = el.nextElementSibling;
+    while (n && n.classList.contains("legend")) n = n.nextElementSibling;
+    return n && n.classList.contains("anno-list") ? n : null;
+  }
+  // 번호 원 위치: tl(기본) · tr · bl · br — 빌더는 겹침을 계산해 자동으로 고름
+  function badgeAt(a) {
+    var at = a.at || "tl", x = at.charAt(1) === "r" ? a.x + a.w : a.x, y = at.charAt(0) === "b" ? a.y + a.h : a.y;
+    return [Math.max(x, 20), Math.max(y, 20)];
+  }
+  $$("figure.screen").forEach(function (fig) {
+    var W = +fig.dataset.w, H = +fig.dataset.h, list = JSON.parse(fig.dataset.anno), s = '<svg class="anno" viewBox="0 0 ' + W + " " + H + '">';
+    list.forEach(function (a) {
+      var c = badgeAt(a);
+      s += '<g class="box" data-step="' + a.n + '"><rect x="' + a.x + '" y="' + a.y + '" width="' + a.w + '" height="' + a.h + '" rx="8"/>' +
+        '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="19"/><text x="' + c[0] + '" y="' + c[1] + '">' + a.n + "</text></g>";
+    });
+    $(".shot", fig).insertAdjacentHTML("beforeend", s + "</svg>");
+    var ol = nextList(fig);
+    linkList(fig, ol, ".box");
+    $$(".box", fig).forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var li = ol && ol.querySelector('li[data-n="' + b.getAttribute("data-step") + '"]');
+        if (li) li.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    $(".shot", fig).addEventListener("click", function () {
+      var lb = $("#lightbox"); lb.innerHTML = ""; lb.appendChild($(".shot", fig).cloneNode(true)); lb.hidden = false;
+    });
+  });
+  $$("figure.diagram").forEach(function (fig) { var ol = nextList(fig); if (ol) linkList(fig, ol, "[data-step]"); });
+  $("#lightbox").addEventListener("click", function () { this.hidden = true; });
+
+  $$(".n-ref").forEach(function (r) {
+    r.textContent = r.dataset.n;
+    if (r.dataset.static) return;
+    var fig = $("figure.screen", r.closest("article")); if (!fig) return;
+    r.addEventListener("mouseenter", function () { fig._set(r.dataset.n); });
+    r.addEventListener("mouseleave", function () { fig._set(null); });
+  });
+
+  // ── 머리 정보 · 이전/다음 · 문서 정보 ──
+  Object.keys(pages).forEach(function (p) {
+    var art = pages[p], i = order.indexOf(p), h1 = $("h1", art), chips = [];
+    if (!art.hasAttribute("data-home")) {
+      var crumb = [esc(partOf[p])];
+      if (secOf[p]) crumb.push('<a href="#/' + secOf[p] + '">' + esc(title(secOf[p])) + "</a>");
+      h1.insertAdjacentHTML("beforebegin", '<div class="crumb">' + crumb.join(" › ") + "</div>");
+    }
+    if (art.dataset.aud) chips.push('<span class="chip aud' + (art.dataset.aud === "운영자" ? " ops" : "") + '">대상 · ' + esc(art.dataset.aud) + "</span>");
+    if (art.dataset.src) art.dataset.src.split(",").forEach(function (s) { chips.push('<span class="chip">근거 <code>' + esc(s.trim()) + "</code></span>"); });
+    if (chips.length) { var lead = $(".lead", art) || h1; lead.insertAdjacentHTML("afterend", '<div class="chips">' + chips.join("") + "</div>"); }
+    var prev = order[i - 1], next = order[i + 1], pg = '<nav class="pager">';
+    if (prev) pg += '<a class="prev" href="#/' + prev + '"><small>← 이전</small><strong>' + esc(title(prev)) + "</strong></a>";
+    if (next) pg += '<a class="next" href="#/' + next + '"><small>다음 →</small><strong>' + esc(title(next)) + "</strong></a>";
+    pg += "</nav>";
+    var meta = B.meta.map(function (m) { return /검사 통과/.test(m) ? '<span class="ok">✓ ' + esc(m) + "</span>" : "<span>" + esc(m) + "</span>"; }).join("");
+    art.insertAdjacentHTML("beforeend", pg + '<div class="page-meta">' + meta + "</div>");
+  });
+
+  // ── 왼쪽: 페이지 트리 (파트 > 섹션 접고 펴기 > 페이지) ──
+  var openSec = {};
+  var CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2l4 4-4 4"/></svg>';
+  function link(id, cur) {
+    var cls = id === cur ? "on" : (secOf[cur] === id ? "anc" : "");
+    return '<a href="#/' + id + '"' + (cls ? ' class="' + cls + '"' : "") + (id === cur ? ' aria-current="page"' : "") + ">" + esc(title(id)) + "</a>";
+  }
+  function renderSidebar(cur) {
+    var h = "";
+    B.tree.forEach(function (g) {
+      h += '<div class="part">' + esc(g.part) + "</div>";
+      g.items.forEach(function (it) {
+        if (typeof it === "string") { h += link(it, cur); return; }
+        var open = !!openSec[it.section];
+        h += '<div class="sec' + (open ? " open" : "") + '" data-sec="' + it.section + '"><div class="sec-row">' + link(it.section, cur) +
+          '<button class="tog" aria-label="하위 페이지 펼치기/접기" aria-expanded="' + open + '">' + CHEV + "</button></div>" +
+          '<div class="sec-kids">' + it.pages.map(function (p) { return link(p, cur); }).join("") + "</div></div>";
+      });
+    });
+    h += '<div class="side-foot">' + esc(B.meta[0]) + " · " + esc(B.meta[1]) + "<br>단일 HTML · 오프라인 열람</div>";
+    $("#sidebar").innerHTML = h;
+  }
+  $("#sidebar").addEventListener("click", function (e) {
+    var t = e.target.closest(".tog"); if (!t) return;
+    var sec = t.closest(".sec"), id = sec.dataset.sec;
+    openSec[id] = !openSec[id];
+    sec.classList.toggle("open", openSec[id]);
+    t.setAttribute("aria-expanded", openSec[id]);
+  });
+
+  // ── 오른쪽: 이 페이지 목차 + 현재 위치 표시 ──
+  function renderToc(art) {
+    var isGl = art.hasAttribute("data-glossary");
+    $("#pagetoc").classList.toggle("inline-letters", isGl);
+    $("#tocTitle").textContent = isGl ? "가나다 색인" : "이 페이지";
+    $("#tocList").innerHTML = $$("h2, h3", art).map(function (h) {
+      return '<li class="l' + h.tagName.charAt(1) + '"><a href="#/' + art.dataset.page + "/" + h.dataset.sid + '" data-target="' + h.id + '">' + esc(h.dataset.label) + "</a></li>";
+    }).join("");
+  }
+  var current = null;
+  function spy() {
+    if (!current) return;
+    var hs = $$("h2, h3", current).filter(function (h) { return h.offsetParent; }), cur = null;
+    hs.forEach(function (h) { if (h.getBoundingClientRect().top < 200) cur = h; });
+    if (!cur && hs.length) cur = hs[0];
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4 && hs.length) cur = hs[hs.length - 1];
+    $$("#tocList a").forEach(function (a) { a.classList.toggle("on", !!cur && a.dataset.target === cur.id); });
+  }
+  window.addEventListener("scroll", spy, { passive: true });
+
+  // ── 이동(해시 라우팅): #/페이지/제목 ── 앱의 도움말 버튼이 이 주소로 바로 열 수 있음
+  function route() {
+    var raw = decodeURIComponent(location.hash.replace(/^#\/?/, "")), parts = raw.split("/"), p = parts[0], sec = parts[1];
+    if (!pages[p]) p = B.home;
+    var art = pages[p];
+    Object.keys(pages).forEach(function (k) { pages[k].hidden = pages[k] !== art; });
+    current = art;
+    if (sections[p]) openSec[p] = true;
+    if (secOf[p]) openSec[secOf[p]] = true;
+    renderSidebar(p); renderToc(art);
+    document.title = title(p) + " — " + B.product + " " + B.kind;
+    $("#sidebar").classList.remove("open");
+    var el = sec && document.getElementById(p + "--" + sec);
+    if (el) {
+      if (el.hidden || (el.closest(".gl-group") && el.closest(".gl-group").hidden)) { var q = $("#glq"); if (q) { q.value = ""; q.dispatchEvent(new Event("input")); } }
+      el.scrollIntoView();
+      if (el.classList.contains("gl-row")) { el.classList.add("flash"); setTimeout(function () { el.classList.remove("flash"); }, 1600); }
+    } else window.scrollTo(0, 0);
+    spy();
+  }
+  window.addEventListener("hashchange", route);
+  $("#toTop").addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+  // ── 용어 툴팁 ──
+  var tip = $("#tip");
+  document.addEventListener("mouseover", function (e) {
+    var a = e.target.closest && e.target.closest("a.term"); if (!a) return;
+    var g = GL[a.dataset.term]; if (!g) return;
+    tip.innerHTML = '<span class="aud">' + AUD[g.aud] + "</span><b>" + esc(g.term) + '</b><span class="en">' + esc(g.en) + "</span><p>" + esc(g.def) + "</p><small>누르면 용어 사전으로 이동</small>";
+    tip.hidden = false;
+    var r = a.getBoundingClientRect(), w = tip.offsetWidth;
+    var left = Math.min(r.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - w - 12);
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = (r.bottom + window.scrollY + 8) + "px";
+  });
+  document.addEventListener("mouseout", function (e) { if (e.target.closest && e.target.closest("a.term")) tip.hidden = true; });
+
+  // ── 검색 (색인이 파일 안에 있음 — 서버 불필요) ──
+  var IDX = [];
+  Object.keys(pages).forEach(function (p) {
+    var a = pages[p];
+    IDX.push({ p: p, t: title(p), c: partOf[p] + (secOf[p] ? " › " + title(secOf[p]) : ""), k: 3 });
+    $$("h2, h3", a).forEach(function (h) { if (!h.classList.contains("gl-letter")) IDX.push({ p: p, sec: h.dataset.sid, t: h.dataset.label, c: title(p), k: 2 }); });
+  });
+  var sel = 0;
+  function doSearch() {
+    var q = $("#q").value.trim().toLowerCase(), ul = $("#results"), hits = [];
+    if (!q) { ul.innerHTML = '<li class="empty">검색어 입력 — 페이지 제목, 소제목, 용어, 본문 모두 대상</li>'; return; }
+    IDX.forEach(function (it) { if (it.t.toLowerCase().indexOf(q) >= 0) hits.push(it); });
+    GLB.forEach(function (g) {
+      if ((g.term + " " + g.en).toLowerCase().indexOf(q) >= 0) hits.push({ p: glossPage, sec: "g-" + g.id, t: g.term, c: "용어 사전 · " + g.def.slice(0, 40) + "…", k: 2.5 });
+    });
+    Object.keys(pages).forEach(function (p) {
+      var txt = pages[p].textContent.replace(/\s+/g, " "), i = txt.toLowerCase().indexOf(q);
+      if (i >= 0 && !hits.some(function (h) { return h.p === p; }))
+        hits.push({ p: p, t: title(p), c: "…" + txt.slice(Math.max(0, i - 24), i + 40) + "…", k: 1 });
+    });
+    hits.sort(function (x, y) { return y.k - x.k; });
+    sel = 0;
+    ul.innerHTML = hits.slice(0, 14).map(function (h, i) {
+      return "<li" + (i ? "" : ' class="sel"') + '><a href="#/' + h.p + (h.sec ? "/" + h.sec : "") + '"><span class="r-t">' + esc(h.t) + '</span><span class="r-c">' + esc(h.c) + "</span></a></li>";
+    }).join("") || '<li class="empty">결과 없음</li>';
+  }
+  function openSearch() { $("#search").hidden = false; $("#q").value = ""; doSearch(); $("#q").focus(); }
+  function closeSearch() { $("#search").hidden = true; }
+  $("#searchBtn").addEventListener("click", openSearch);
+  $("#q").addEventListener("input", doSearch);
+  $("#search").addEventListener("click", function (e) { if (e.target === this || e.target.closest("#results a")) closeSearch(); });
+  $("#q").addEventListener("keydown", function (e) {
+    var items = $$("#results li a");
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!items.length) return;
+      sel = (sel + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      $$("#results li").forEach(function (l, i) { l.classList.toggle("sel", i === sel); });
+      items[sel].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && items[sel]) { location.hash = items[sel].getAttribute("href"); closeSearch(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
+    else if (e.key === "/" && !typing) { e.preventDefault(); openSearch(); }
+    else if (e.key === "Escape") { closeSearch(); $("#lightbox").hidden = true; }
+  });
+
+  // ── 머리 막대 · 밝기 · 좁은 화면 메뉴 ──
+  $("#bookTitle").textContent = B.product;
+  $("#bookKind").textContent = B.kind;
+  $("#brand").setAttribute("href", "#/" + B.home);
+  $("#mockPill").title = BOOK === "manual" ? "목업 — 주소 끝에 ?book=handover 를 붙이면 인수인계 목업" : "목업 — 실제로는 설명서와 별도 파일";
+  try {
+    var saved = localStorage.getItem("webbook-theme");
+    if (saved) document.documentElement.dataset.theme = saved;
+    else if (window.matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark";
+  } catch (e) {}
+  $("#themeBtn").addEventListener("click", function () {
+    var t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("webbook-theme", t); } catch (e) {}
+  });
+  $("#menuBtn").addEventListener("click", function () { $("#sidebar").classList.toggle("open"); });
+
+  route();
+})();
+</script>
+</body>
+</html>
