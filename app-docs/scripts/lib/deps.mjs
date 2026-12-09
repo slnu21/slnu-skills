@@ -4,6 +4,6 @@ import { createRequire } from "node:module";
 import yaml from "../vendor/js-yaml.mjs";
 
 const require = createRequire(import.meta.url);
-const MarkdownIt = require("../vendor/markdown-it.min.js");
+const MarkdownIt = require("../vendor/markdown-it.min.cjs");
 
 export { MarkdownIt, yaml };

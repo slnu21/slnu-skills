@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 웹 기반 화면 캡처 (Chrome/Edge 헤드리스 + CDP). 데스크톱 앱은 capture-window.ps1 등 OS 캡처를 씀.
-//   node capture.mjs <원본 폴더> [--only id1,id2] [--lang ko] [--chrome <경로>] [--show]
+//   node capture.mjs <원본 폴더> [--only id1,id2] [--lang ko] [--chrome <경로>] [--show] [--list]
 // screens/<id>.yml 의 capture 항목대로 화면을 띄워 찍고,
 //   이미지          → screens/<image>
 //   영역 좌표(px)   → screens/<id>.capture.json   (yml 은 고치지 않음 — 빌더가 두 파일을 합쳐 읽음)
@@ -23,18 +23,22 @@
 //     - { n: 2, text: "새 할 일", label: 새 할 일 버튼 }    # 글자로 요소 찾기
 //     - { n: 3, rect: [10, 20, 100, 40] }                  # 직접 좌표(이미지 px)
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { loadBook, readYaml, BuildError } from "./lib/config.mjs";
 import { launch, openPage, sleep, fileUrl } from "./lib/cdp.mjs";
 
 function parseArgs(argv) {
-  const a = { _: [], only: null, lang: null, chrome: null, show: false };
+  const a = { _: [], only: null, lang: null, chrome: null, show: false, list: false };
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i];
     if (v === "--only") a.only = argv[++i].split(",").map((s) => s.trim());
     else if (v === "--lang") a.lang = argv[++i];
     else if (v === "--chrome") a.chrome = argv[++i];
     else if (v === "--show") a.show = true;
+    else if (v === "--list") a.list = true;
     else a._.push(v);
   }
   return a;
@@ -75,12 +79,62 @@ async function runSteps(page, steps) {
   }
 }
 
-export async function captureOne(conn, file, book, log = console.log) {
+// PNG → WebP/JPEG 변환 (브라우저 canvas 로 — 외부 도구 없이)
+export async function convertImage(conn, pngBuf, format, quality = 0.9) {
+  const page = await openPage(conn, { width: 200, height: 200 });
+  try {
+    const url = `data:image/png;base64,${pngBuf.toString("base64")}`;
+    const out = await page.eval(`new Promise((res, rej) => { const i = new Image(); i.onload = () => { const c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext("2d").drawImage(i, 0, 0); res(c.toDataURL("image/${format}", ${quality})); }; i.onerror = () => rej(new Error("이미지 읽기 실패")); i.src = ${JSON.stringify(url)}; })`);
+    return Buffer.from(out.split(",")[1], "base64");
+  } finally { await conn.send("Target.closeTarget", { targetId: page.targetId }).catch(() => {}); }
+}
+
+// 데스크톱 창 캡처 (Windows: UI Automation 으로 컨트롤 위치까지)
+async function captureWindow(conn, file, def, id, log, listElements) {
+  if (process.platform !== "win32") throw new Error(`${id}: 창 캡처(kind: window)는 Windows 전용 — macOS 는 screencapture -l, Linux 는 gnome-screenshot 등으로 찍고 regions 에 rect 를 직접 지정`);
+  const cap = def.capture;
+  const dir = path.dirname(file);
+  const imgPath = path.resolve(dir, def.image);
+  const ext = path.extname(imgPath).toLowerCase();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-win-"));
+  const pngPath = ext === ".png" ? imgPath : path.join(tmp, "shot.png");
+  const resultPath = path.join(tmp, "result.json");
+  const spec = {
+    process: cap.process || null, title: cap.title || null, launch: cap.launch ? path.resolve(dir, cap.launch) : null, launchArgs: cap.launch_args || "",
+    waitSec: cap.wait_sec || 8, out: pngPath, result: resultPath, pad: cap.pad ?? 4, list: !!listElements,
+    regions: (def.regions || []).filter((r) => !r.rect).map((r, k) => ({ n: r.n ?? k + 1, automationId: r.automationId || r.automation_id, name: r.name, className: r.className || r.class_name, controlType: r.controlType || r.control_type }))
+  };
+  const specPath = path.join(tmp, "spec.json");
+  fs.writeFileSync(specPath, JSON.stringify(spec), "utf8");   // 한글 인자는 파일로 넘김
+  fs.mkdirSync(path.dirname(imgPath), { recursive: true });
+  const ps = path.join(path.dirname(fileURLToPath(import.meta.url)), "capture-window.ps1");
+  try {
+    execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-SpecFile", specPath], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) { throw new Error(`${id}: 창 캡처 실패 — ${(e.stderr || e.message).split("\n").find((l) => l.trim()) || e.message}`); }
+  const res = JSON.parse(fs.readFileSync(resultPath, "utf8").replace(/^﻿/, ""));
+  let buf = fs.readFileSync(pngPath);
+  if (ext === ".webp" || ext === ".jpg" || ext === ".jpeg") { buf = await convertImage(conn, buf, ext === ".webp" ? "webp" : "jpeg", (cap.quality || 90) / 100); fs.writeFileSync(imgPath, buf); }
+  const regions = [].concat(res.regions || []).map((r) => ({ n: r.n, rect: [].concat(r.rect) }));
+  for (const r of def.regions || []) if (r.rect) regions.push({ n: r.n, rect: r.rect });
+  const missing = [].concat(res.missing || []);
+  if (missing.length) log(`  ! ${id}: UI Automation 으로 찾지 못한 영역 ${missing.join(", ")}번 — automationId · name 확인 또는 rect 직접 지정`);
+  fs.writeFileSync(path.join(dir, `${id}.capture.json`), JSON.stringify({ image: def.image, size: res.size, regions, window: true, at: new Date().toISOString().slice(0, 10) }, null, 2) + "\n");
+  if (listElements) {
+    const els = [].concat(res.elements || []);
+    fs.writeFileSync(path.join(dir, `${id}.elements.json`), JSON.stringify(els, null, 1) + "\n");
+    log(`  · ${id}: 컨트롤 ${els.length}개 목록 → ${id}.elements.json (regions 고를 때 참고, 커밋하지 않음)`);
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+  return { id, image: imgPath, bytes: buf.length, regions: regions.length, logs: [] };
+}
+
+export async function captureOne(conn, file, book, log = console.log, opts = {}) {
   const def = readYaml(file);
   const id = path.basename(file, ".yml");
   const cap = def.capture;
   if (!cap) return { id, skipped: "capture 항목 없음(직접 넣은 이미지)" };
   if (!def.image) throw new BuildError(`${id}: image 항목 필요`);
+  if (cap.kind === "window") return captureWindow(conn, file, def, id, log, opts.list);
   const [w, h] = cap.viewport || [1280, 800];
   const scale = +cap.scale || 1;
   const page = await openPage(conn, { width: w, height: h, scale });
@@ -141,7 +195,7 @@ export async function main(argv) {
   try {
     for (const f of files) {
       try {
-        const r = await captureOne(conn, f, book);
+        const r = await captureOne(conn, f, book, console.log, { list: a.list });
         console.log(r.skipped ? `- ${r.id}: 건너뜀 — ${r.skipped}` : `✔ ${r.id}: ${path.relative(bookDir, r.image)} (${Math.round(r.bytes / 1024)} KB, 영역 ${r.regions})`);
       } catch (e) { fail++; console.error(`✖ ${path.basename(f)}: ${e.message}`); }
     }
