@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330">
+  <!-- 역할 색: node + ui|logic|data|ops|ext (색은 테마가 정함) · 흐름: edge · 번호: dbadge + data-step -->
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+  <g class="edge" data-step="1"><path d="M210 78H282" marker-end="url(#arr)"/><text x="246" y="68">호출</text></g>
+  <g class="edge" data-step="2"><path d="M475 78H547" marker-end="url(#arr)"/><text x="511" y="68">HTTP</text></g>
+  <g class="edge" data-step="3"><path d="M670 116V223" marker-end="url(#arr)"/><text x="680" y="174" style="text-anchor:start">읽기 · 쓰기</text></g>
+  <g class="edge" data-step="5"><path d="M475 264H547" marker-end="url(#arr)"/><text x="511" y="254">복사</text></g>
+  <g class="edge" data-step="6"><path d="M610 116V165H115V223" marker-end="url(#arr)"/><text x="330" y="157">마감 하루 전</text></g>
+  <g class="node ui" data-step="1"><rect x="20" y="40" width="190" height="76" rx="12"/><text class="t" x="115" y="74">화면</text><text class="s" x="115" y="98">React · src/ui</text></g>
+  <g class="node logic" data-step="2"><rect x="285" y="40" width="190" height="76" rx="12"/><text class="t" x="380" y="74">상태 저장소</text><text class="s" x="380" y="98">src/ui/store</text></g>
+  <g class="node logic" data-step="3"><rect x="550" y="40" width="190" height="76" rx="12"/><text class="t" x="645" y="74">API 서버</text><text class="s" x="645" y="98">Express · src/server</text></g>
+  <g class="node data" data-step="4"><rect x="550" y="226" width="190" height="76" rx="12"/><text class="t" x="645" y="260">DB</text><text class="s" x="645" y="284">SQLite · data/app.db</text></g>
+  <g class="node ops" data-step="5"><rect x="285" y="226" width="190" height="76" rx="12"/><text class="t" x="380" y="260">백업 작업</text><text class="s" x="380" y="284">매일 03:00 · src/jobs</text></g>
+  <g class="node ext" data-step="6"><rect x="20" y="226" width="190" height="76" rx="12"/><text class="t" x="115" y="260">메일 알림</text><text class="s" x="115" y="284">외부 SMTP</text></g>
+  <g class="dbadge" data-step="1"><circle cx="20" cy="40" r="13"/><text x="20" y="40">1</text></g>
+  <g class="dbadge" data-step="2"><circle cx="285" cy="40" r="13"/><text x="285" y="40">2</text></g>
+  <g class="dbadge" data-step="3"><circle cx="550" cy="40" r="13"/><text x="550" y="40">3</text></g>
+  <g class="dbadge" data-step="4"><circle cx="550" cy="226" r="13"/><text x="550" y="226">4</text></g>
+  <g class="dbadge" data-step="5"><circle cx="285" cy="226" r="13"/><text x="285" y="226">5</text></g>
+  <g class="dbadge" data-step="6"><circle cx="20" cy="226" r="13"/><text x="20" y="226">6</text></g>
+</svg>

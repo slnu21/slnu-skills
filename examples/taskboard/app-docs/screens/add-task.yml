@@ -1,0 +1,18 @@
+image: add-task.webp
+caption:
+  ko: 할 일 추가 — 새 할 일 버튼을 누른 상태
+  en: Add task — after pressing the New task button
+capture:
+  url: ../../app/index.html
+  viewport: [1280, 760]
+  steps:
+    - click: "#newBtn"
+    - waitFor: ".modal-bg.open"
+  clip: "[data-doc=add-dialog]"
+  clip_margin: 24
+regions:
+  - { n: 1, selector: "[data-doc=f-title]", label: { ko: 제목, en: Title } }
+  - { n: 2, selector: "[data-doc=f-assignee]", label: { ko: 담당자, en: Assignee } }
+  - { n: 3, selector: "[data-doc=f-due]", label: { ko: 마감일, en: Due date } }
+  - { n: 4, selector: "[data-doc=f-tags]", label: { ko: 태그, en: Tags } }
+  - { n: 5, text: "저장", label: { ko: 저장 버튼, en: Save button } }

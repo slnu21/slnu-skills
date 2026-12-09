@@ -1,0 +1,28 @@
+# app-docs 예제 — 가상 앱 Taskboard 의 설명서 · 인수인계 원본
+product: Taskboard
+version: 1.4.0
+tagline:
+  ko: 팀의 할 일을 보드로 모아 관리하는 앱
+  en: Collect and manage your team's tasks on boards
+languages: [ko, en]
+copyright: © 2026 Taskboard 팀
+contact:
+  - label: { ko: 기술 지원, en: Support }
+    value: support@example.com
+  - label: { ko: 지원 시간, en: Hours }
+    value: { ko: "평일 09:00 – 18:00", en: "Weekdays 09:00 – 18:00 (KST)" }
+
+manual:
+  title: { ko: 사용 설명서, en: User Guide }
+  output: taskboard-manual.html
+handover:
+  title: { ko: 개발 인수인계, en: Developer Handover }
+  output: taskboard-handover.html
+  manual_link: taskboard-manual.html
+  release_count: 3
+
+# 디자인 토큰 덮어쓰기(3층). 조직 공통 테마 파일이 있으면 extends 로 잇고, 여기서 앱별로 조금 더 바꿈
+theme:
+  extends: ./brand-theme.yml
+layout:
+  content_width: 900

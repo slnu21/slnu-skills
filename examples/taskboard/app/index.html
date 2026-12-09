@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taskboard (데모 앱)</title>
+<!-- app-docs 예제용 가짜 앱. 샘플 데이터 「디자인팀 보드」를 띄워 캡처 · 문서화 흐름을 시험함 -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: #f4f5f7; color: #1b1f24; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  .side { background: #1f2633; color: #c9d1dd; padding: 24px 14px; display: flex; flex-direction: column; }
+  .side h1 { color: #fff; font-size: 20px; margin: 0 10px 34px; }
+  .side .label { font-size: 12px; color: #8b95a5; letter-spacing: 1px; margin: 0 10px 8px; }
+  .boards a { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; color: #c9d1dd; text-decoration: none; font-size: 15px; margin-bottom: 6px; }
+  .boards a.on { background: #334059; color: #fff; }
+  .boards a i { width: 10px; height: 10px; border-radius: 50%; }
+  .boards a span.n { margin-left: auto; font-size: 12px; color: #7d8899; }
+  .newboard { margin: 10px 10px 0; color: #8b95a5; font-size: 14px; }
+  .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 14px; }
+  .av { width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font-size: 11px; }
+  main { display: flex; flex-direction: column; }
+  .top { height: 64px; background: #fff; border-bottom: 1px solid #e3e6ea; display: flex; align-items: center; padding: 0 24px; gap: 16px; }
+  .search { width: 420px; height: 36px; border: 1px solid #dde1e6; background: #f1f3f6; border-radius: 8px; padding: 0 12px; font: inherit; font-size: 14px; }
+  .btn { margin-left: auto; height: 36px; padding: 0 18px; border: 0; border-radius: 8px; background: #3a5ccc; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .body { padding: 28px 24px; }
+  .body h2 { margin: 0 0 18px; font-size: 22px; }
+  .tabs { display: flex; gap: 24px; border-bottom: 1px solid #e3e6ea; margin-bottom: 18px; }
+  .tabs button { border: 0; background: none; font: inherit; font-size: 15px; color: #6b7480; padding: 0 2px 8px; cursor: pointer; border-bottom: 3px solid transparent; }
+  .tabs button.on { color: #3a5ccc; font-weight: 600; border-color: #3a5ccc; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 16px 20px; }
+  .card .row { display: flex; justify-content: space-between; font-size: 13px; }
+  .card .st { font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .card .st i { width: 10px; height: 10px; border-radius: 50%; }
+  .card .due { color: #98a1ad; }
+  .card h3 { margin: 12px 0 8px; font-size: 17px; }
+  .tag { display: inline-block; background: #eef1fb; color: #3a5ccc; font-size: 12.5px; padding: 2px 10px; border-radius: 12px; }
+  .card .who { border-top: 1px solid #eef0f3; margin-top: 12px; padding-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #4a525c; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(15, 20, 30, .45); display: none; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 520px; background: #fff; border-radius: 14px; padding: 24px 28px; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
+  .modal h3 { margin: 0 0 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: #4a525c; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; height: 36px; border: 1px solid #dde1e6; border-radius: 8px; padding: 0 10px; font: inherit; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .actions .ghost { background: #eef0f3; color: #1b1f24; margin-left: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" data-doc="sidebar">
+    <h1>Taskboard</h1>
+    <div class="label">보드</div>
+    <nav class="boards" data-doc="boards"></nav>
+    <div class="newboard">+ 새 보드</div>
+    <div class="me"><span class="av" style="background:#56627a">김</span>김하늘</div>
+  </aside>
+  <main>
+    <div class="top">
+      <input class="search" data-doc="search" placeholder="제목 또는 #태그로 검색">
+      <button class="btn" data-doc="new-task" id="newBtn">+ 새 할 일</button>
+    </div>
+    <div class="body">
+      <h2 id="boardTitle">디자인팀 보드</h2>
+      <div class="tabs" data-doc="tabs"></div>
+      <div class="grid" data-doc="cards"></div>
+    </div>
+  </main>
+</div>
+<div class="modal-bg" id="modal">
+  <div class="modal" data-doc="add-dialog">
+    <h3>새 할 일</h3>
+    <div class="field" data-doc="f-title"><label>제목</label><input value="뉴스레터 1월호 기획"></div>
+    <div class="field" data-doc="f-assignee"><label>담당자</label><select><option>정예린</option></select></div>
+    <div class="field" data-doc="f-due"><label>마감일</label><input value="2027-01-08"></div>
+    <div class="field" data-doc="f-tags"><label>태그</label><input value="#편집 #기획"></div>
+    <div class="actions"><button class="btn ghost" id="cancelBtn">취소</button><button class="btn" data-doc="save">저장</button></div>
+  </div>
+</div>
+<script>
+  // 샘플 데이터 — 가상 인물 · 가상 업무 (실제 데이터 아님)
+  var BOARDS = [["디자인팀", "#6c8cff", 12], ["개발팀", "#4cc38a", 21], ["마케팅", "#f5a524", 8]];
+  var AV = { "김하늘": "#6c8cff", "이도윤": "#4cc38a", "박서연": "#f5a524", "최민준": "#e5484d", "정예린": "#a173e0" };
+  var ST = { "진행 중": "#3a5ccc", "대기": "#8b95a5", "완료": "#2f8a5b" };
+  var TASKS = [
+    ["메인 배너 시안", "#디자인", "김하늘", "12/12", "진행 중"], ["아이콘 세트 정리", "#디자인", "이도윤", "12/15", "진행 중"], ["온보딩 화면 검토", "#UX", "박서연", "12/10", "진행 중"],
+    ["색상 토큰 정의", "#시스템", "김하늘", "12/18", "대기"], ["로그인 화면 개선", "#UX", "최민준", "12/08", "완료"], ["인쇄물 교정", "#편집", "정예린", "12/20", "대기"],
+    ["뉴스레터 템플릿", "#편집", "정예린", "12/22", "대기"], ["접근성 점검", "#UX", "박서연", "12/05", "완료"], ["로고 가이드 갱신", "#디자인", "이도윤", "12/03", "완료"]
+  ];
+  document.querySelector(".boards").innerHTML = BOARDS.map(function (b, i) {
+    return '<a href="#" class="' + (i ? "" : "on") + '"><i style="background:' + b[1] + '"></i>' + b[0] + '<span class="n">' + b[2] + "</span></a>";
+  }).join("");
+  var tab = "전체";
+  function render() {
+    var counts = { "전체": 12, "진행 중": 5, "완료": 7 };
+    document.querySelector(".tabs").innerHTML = ["전체", "진행 중", "완료"].map(function (t) {
+      return '<button class="' + (t === tab ? "on" : "") + '" data-t="' + t + '">' + t + " " + counts[t] + "</button>";
+    }).join("");
+    var list = TASKS.filter(function (t) { return tab === "전체" || t[4] === tab; });
+    document.querySelector(".grid").innerHTML = list.map(function (t, i) {
+      return '<div class="card"' + (i === 0 ? ' data-doc="card"' : "") + '><div class="row"><span class="st" style="color:' + ST[t[4]] + '"><i style="background:' + ST[t[4]] + '"></i>' + t[4] + '</span><span class="due">' + t[3] + "</span></div>" +
+        "<h3>" + t[0] + '</h3><span class="tag">' + t[1] + '</span><div class="who"><span class="av" style="background:' + AV[t[2]] + '">' + t[2].charAt(0) + "</span>" + t[2] + "</div></div>";
+    }).join("");
+  }
+  document.querySelector(".tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { tab = b.dataset.t; render(); } });
+  document.getElementById("newBtn").addEventListener("click", function () { document.getElementById("modal").classList.add("open"); });
+  document.getElementById("cancelBtn").addEventListener("click", function () { document.getElementById("modal").classList.remove("open"); });
+  render();
+</script>
+</body>
+</html>

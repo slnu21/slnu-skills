@@ -1,0 +1,14 @@
+{
+  "name": "slnu-skills",
+  "owner": { "name": "SlnU (slnu21)" },
+  "description": "Agent skills by SlnU — each skill installs on its own.",
+  "plugins": [
+    {
+      "name": "app-docs",
+      "source": "./skills/app-docs",
+      "description": "App manual (users · operators) and developer handover as single-file interactive HTML web books.",
+      "category": "documentation",
+      "tags": ["docs", "manual", "handover", "screenshots"]
+    }
+  ]
+}

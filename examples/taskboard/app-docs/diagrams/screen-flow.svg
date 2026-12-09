@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 250">
+  <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+  <g class="edge"><path d="M160 118H226" marker-end="url(#arr)"/></g>
+  <g class="edge"><path d="M370 104L446 62" marker-end="url(#arr)"/></g>
+  <g class="edge"><path d="M370 132L446 174" marker-end="url(#arr)"/></g>
+  <g class="edge"><path d="M300 146V180" marker-end="url(#arr)"/></g>
+  <g class="node ui"><rect x="20" y="90" width="140" height="56" rx="12"/><text class="t" x="90" y="124">로그인</text></g>
+  <a href="#/task-list"><g class="node ui"><rect x="230" y="90" width="140" height="56" rx="12"/><text class="t" x="300" y="124">할 일 목록</text></g></a>
+  <g class="node ui"><rect x="450" y="30" width="160" height="56" rx="12"/><text class="t" x="530" y="64">할 일 상세</text></g>
+  <a href="#/task-add"><g class="node ui"><rect x="450" y="150" width="160" height="56" rx="12"/><text class="t" x="530" y="184">할 일 추가</text></g></a>
+  <a href="#/retention"><g class="node ops"><rect x="230" y="182" width="140" height="56" rx="12"/><text class="t" x="300" y="216">설정</text></g></a>
+</svg>

@@ -1,0 +1,13 @@
+{
+  "name": "doc-skills",
+  "private": true,
+  "description": "Agent skills for app documentation — dev/test scripts only, no dependencies",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test tests/",
+    "example:capture": "node skills/app-docs/scripts/capture.mjs examples/taskboard/app-docs",
+    "example:build": "node skills/app-docs/scripts/build.mjs examples/taskboard/app-docs --out out/taskboard",
+    "example:verify": "node skills/app-docs/scripts/verify.mjs out/taskboard/taskboard-manual.ko.html out/taskboard/taskboard-handover.ko.html"
+  }
+}
