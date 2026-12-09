@@ -66,9 +66,9 @@ function inlinePlugin(md) {
   md.inline.ruler.before("link", "adref", (state, silent) => {
     const src = state.src, pos = state.pos;
     if (src.charCodeAt(pos) !== 0x5b) return false;
-    let m = src.slice(pos).match(/^\[#(\d{1,3})\](?!\()/);
+    let m = src.slice(pos).match(/^\[#(\d{1,3})(?:@([a-z0-9][a-z0-9-]*))?\](?!\()/);
     if (m) {
-      if (!silent) { const t = state.push("nref", "", 0); t.meta = { n: +m[1] }; }
+      if (!silent) { const t = state.push("nref", "", 0); t.meta = { n: +m[1], target: m[2] || null }; }
       state.pos += m[0].length; return true;
     }
     m = src.slice(pos).match(/^\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/);
@@ -143,6 +143,9 @@ function postProcess(tokens, env) {
   const usedSids = new Set();
   let figStack = [], lastFig = null, figCount = 0, firstBlock = true, headingDepth = 0, cardsDepth = 0;
   const linked = env.linkedTerms;
+  // 미리 훑기: 페이지 안 화면 · 도식 목록 ([#n@id] 가 뒤쪽 그림도 가리킬 수 있게)
+  env.allFigs = tokens.filter((t) => t.type === "adc_open" && (t.meta.name === "screen" || t.meta.name === "diagram")).map((t) => t.meta);
+  env.allFigs.forEach((meta) => { Object.assign(meta, parseArgs(meta.args)); });
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
@@ -176,9 +179,8 @@ function postProcess(tokens, env) {
       if (!CONTAINERS.has(name)) env.problems.error(`알 수 없는 블록 ::: ${name}`, t.map);
       if (!closed) env.problems.error(`::: ${name} 블록이 ::: 로 닫히지 않음`, t.map);
       if (name === "screen" || name === "diagram") {
-        const a = parseArgs(args);
         const figId = `${page.id}-f${++figCount}`;
-        Object.assign(t.meta, a, { figId });   // 닫는 토큰과 같은 객체를 공유하므로 제자리 수정
+        Object.assign(t.meta, { figId });   // 닫는 토큰과 같은 객체를 공유하므로 제자리 수정 (id · caption 은 미리 훑기에서)
         figStack.push(t.meta); lastFig = t.meta;
         // 안의 첫 번호 목록 = 영역 설명
         let depth = 0, items = 0;
@@ -242,10 +244,19 @@ function processInline(token, env, { lastFig, inHeading, linked }) {
     if (c.type === "link_open") { linkDepth++; rewriteLink(c, env, token.map); }
     if (c.type === "link_close") linkDepth--;
     if (c.type === "nref") {
-      if (!lastFig) env.problems.error(`[#${c.meta.n}] 앞에 화면 · 도식 블록 없음`, token.map);
-      else {
-        c.meta.fig = lastFig.figId;
-        env.nrefs.push({ n: c.meta.n, fig: lastFig, map: token.map });
+      let fig = lastFig;
+      if (c.meta.target) {
+        fig = (env.allFigs || []).find((f) => f.id === c.meta.target);
+        if (!fig) env.problems.error(`[#${c.meta.n}@${c.meta.target}] — 이 페이지에 그 화면 · 도식 없음`, token.map);
+      } else if (!lastFig) env.problems.error(`[#${c.meta.n}] 앞에 화면 · 도식 블록 없음`, token.map);
+      else if ((env.allFigs || []).length > 1 && !env.warnedAmbiguous) {
+        env.warnedAmbiguous = true;
+        env.problems.warn(`화면 · 도식이 여러 개인 페이지 — [#${c.meta.n}] 은 바로 앞 그림(${lastFig.id})을 가리킴. 다른 그림이면 [#n@<id>]`, token.map);
+      }
+      if (fig) {
+        if (!fig.figId) fig.figId = `${env.page.id}-f${env.allFigs.indexOf(fig) + 1}`;
+        c.meta.fig = fig.figId;
+        env.nrefs.push({ n: c.meta.n, fig, map: token.map });
       }
     }
     if (c.type === "term_ref") {

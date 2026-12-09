@@ -85,12 +85,25 @@ function connect(url) {
   });
 }
 
+// 저장소(쿠키 · localStorage · IndexedDB)가 따로인 새 브라우저 컨텍스트 — 화면마다 깨끗한 상태로 시작
+export async function newContext(conn) {
+  const { browserContextId } = await conn.send("Target.createBrowserContext", { disposeOnDetach: true });
+  return browserContextId;
+}
+export async function closeContext(conn, id) {
+  if (id) await conn.send("Target.disposeBrowserContext", { browserContextId: id }).catch(() => {});
+}
+
 // 탭 하나 열기 → 세션 객체
-export async function openPage(conn, { width = 1280, height = 800, scale = 1 } = {}) {
-  const { targetId } = await conn.send("Target.createTarget", { url: "about:blank" });
+//   mobile: 모바일 화면(뷰포트 · 터치) · userAgent: UA 바꾸기 · init: 페이지마다 먼저 실행할 스크립트 목록
+export async function openPage(conn, { width = 1280, height = 800, scale = 1, mobile = false, userAgent = null, touch = false, context = null, init = [] } = {}) {
+  const { targetId } = await conn.send("Target.createTarget", context ? { url: "about:blank", browserContextId: context } : { url: "about:blank" });
   const { sessionId } = await conn.send("Target.attachToTarget", { targetId, flatten: true });
   const s = (m, p) => conn.send(m, p, sessionId);
   await s("Page.enable"); await s("Runtime.enable");
+  if (userAgent) await s("Emulation.setUserAgentOverride", { userAgent });
+  if (touch || mobile) await s("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+  for (const src of init) await s("Page.addScriptToEvaluateOnNewDocument", { source: src });
   const logs = [];
   conn.on((msg) => {
     if (msg.sessionId !== sessionId) return;
@@ -100,7 +113,7 @@ export async function openPage(conn, { width = 1280, height = 800, scale = 1 } =
   const page = {
     sessionId, targetId, logs,
     send: s,
-    async viewport(w, h, sc = scale) { await s("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: sc, mobile: false }); },
+    async viewport(w, h, sc = scale) { await s("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: sc, mobile: !!mobile }); },
     async goto(url, timeout = 20000) {
       const loaded = new Promise((res) => {
         const off = conn.on((m) => { if (m.sessionId === sessionId && m.method === "Page.loadEventFired") { off(); res(); } });
@@ -122,18 +135,23 @@ export async function openPage(conn, { width = 1280, height = 800, scale = 1 } =
       }
       throw new Error("요소를 기다리다 시간 초과: " + selector);
     },
+    // 요소가 보이게 필요한 만큼만 스크롤하고 가운데 좌표 + 원래 스크롤 위치를 돌려줌
     async center(selector) {
-      const r = await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({block:"center"}); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()`);
+      const r = await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; const sx = scrollX, sy = scrollY; e.scrollIntoView({block:"nearest", inline:"nearest"}); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, sx, sy }; })()`);
       if (!r) throw new Error("요소 없음: " + selector);
       return r;
     },
-    async click(selector) {
-      const { x, y } = await page.center(selector);
-      for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await s("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    async restoreScroll(p) { if (p) await page.eval(`scrollTo(${p.sx}, ${p.sy})`); },
+    // 누른 뒤 스크롤을 원래대로 — 캡처가 스크롤된 채 찍히지 않게 (keepScroll 이면 그대로)
+    async click(selector, keepScroll = false) {
+      const p = await page.center(selector);
+      for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await s("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", clickCount: 1 });
+      if (!keepScroll) { await sleep(60); await page.restoreScroll(p); }
     },
-    async hover(selector) {
-      const { x, y } = await page.center(selector);
-      await s("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    async hover(selector, keepScroll = true) {   // 올려 둔 상태가 유지돼야 하므로 기본은 스크롤 유지
+      const p = await page.center(selector);
+      await s("Input.dispatchMouseEvent", { type: "mouseMoved", x: p.x, y: p.y });
+      if (!keepScroll) await page.restoreScroll(p);
     },
     async type(selector, text) {
       await page.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`);

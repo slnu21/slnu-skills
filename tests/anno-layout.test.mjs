@@ -21,9 +21,10 @@ test("이미지 밖으로 나간 상자는 안으로 맞춤", () => {
   assert.equal(b.y, 0);
 });
 
-test("겹치지 않는 상자는 첫 후보(왼쪽 위)", () => {
+test("겹치지 않는 상자는 첫 후보(왼쪽 위), 원은 모서리에서 바깥쪽으로 조금", () => {
   const p = placeBadges([{ n: 1, x: 300, y: 300, w: 200, h: 100 }], IMG);
-  assert.deepEqual([p[0].cx, p[0].cy, p[0].at], [300, 300, "tl"]);
+  const o = Math.round(R * 0.45);
+  assert.deepEqual([p[0].cx, p[0].cy, p[0].at], [300 - o, 300 - o, "tl"]);
 });
 
 test("이미지 가장자리에서는 원이 잘리지 않게 안쪽으로", () => {
@@ -50,7 +51,8 @@ test("목업 사례: 번호 원끼리 겹치지 않음", () => {
 
 test("지정한 위치(at)는 그대로 따름", () => {
   const p = placeBadges([{ n: 1, x: 300, y: 300, w: 200, h: 100, at: "br" }], IMG);
-  assert.deepEqual([p[0].cx, p[0].cy, p[0].at], [500, 400, "br"]);
+  const o = Math.round(R * 0.45);
+  assert.deepEqual([p[0].cx, p[0].cy, p[0].at], [500 + o, 400 + o, "br"]);
 });
 
 test("같은 자리에 겹친 두 상자도 원은 따로", () => {

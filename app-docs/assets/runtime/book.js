@@ -53,9 +53,14 @@
       l.addEventListener("mouseenter", function () { set(l.dataset.n); });
       l.addEventListener("mouseleave", function () { set(null); });
     });
-    var shot = $(".shot", fig);
+    var shot = $(".shot", fig), dg = $("svg.dg", fig);
     if (shot) shot.addEventListener("click", function () {
       var lb = $("#lightbox"); lb.innerHTML = ""; lb.appendChild(shot.cloneNode(true)); lb.hidden = false;
+    });
+    // 도식도 눌러서 크게 보기 (도식 안 링크는 그대로 이동)
+    if (dg) fig.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("a")) return;
+      var lb = $("#lightbox"); lb.innerHTML = ""; lb.appendChild(dg.cloneNode(true)); lb.hidden = false;
     });
   }
   $$("figure.screen, figure.diagram").forEach(bindFigure);

@@ -30,6 +30,7 @@ public static class AdWin {
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int size);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
 }
 "@
 [void][AdWin]::SetProcessDPIAware()
@@ -121,7 +122,10 @@ if ($spec.list) {
   }
 }
 
-$result = [ordered]@{ image = (Split-Path -Leaf $spec.out); size = @($w, $hgt); regions = $regions; missing = $missing; window = $proc.MainWindowTitle; elements = $elements }
+$scale = 1.0
+try { $dpi = [AdWin]::GetDpiForWindow($h); if ($dpi -gt 0) { $scale = [math]::Round($dpi / 96.0, 2) } } catch { }
+
+$result = [ordered]@{ image = (Split-Path -Leaf $spec.out); size = @($w, $hgt); scale = $scale; regions = $regions; missing = $missing; window = $proc.MainWindowTitle; elements = $elements }
 $json = $result | ConvertTo-Json -Depth 5
 [System.IO.File]::WriteAllText($spec.result, $json, (New-Object System.Text.UTF8Encoding($false)))
 Write-Output ('ok ' + $w + 'x' + $hgt + ' regions=' + $regions.Count + ' missing=' + $missing.Count)

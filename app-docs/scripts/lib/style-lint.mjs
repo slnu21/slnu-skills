@@ -10,6 +10,8 @@ const POLITE = /(습니다|입니다|니다|십시오|세요|해요|에요|예�
 const NOUN_DA = new Set(["바다", "수다", "다다", "판다", "보다"]);
 // 「임」으로 끝나는 명사 (생략 제안 대상 아님)
 const NOUN_IM = new Set(["게임", "모임", "타임", "프레임", "네임"]);
+// 받침 있는 어간 + 「이다/히다/기다」 계열 동사의 명사형 (움직임 · 깜박임 · 붙임 …) — 「~임 생략」 대상 아님
+const VERB_IM_STEMS = ["움직", "깜박", "깜빡", "반짝", "번쩍", "흔들", "끄덕", "출렁", "붙", "속", "먹", "녹", "줄", "늘", "기울", "덮", "섞", "꺾", "깎", "끓", "닦", "묶", "쌓", "놓", "읽", "갇", "닫", "밟", "박", "끼", "숙", "높", "낮", "좁", "넓", "굳", "익", "죽", "삭", "붉", "식", "꾸밈"];
 
 const HANGUL = /[가-힣]/;
 
@@ -46,7 +48,7 @@ export function checkSentence(sentence) {
   if (w.endsWith("다") && w.length >= 2 && !NOUN_DA.has(w)) return { rule: "plain-ending", level: "warn" };
   // 「명사 + 임」만 제안: 앞 음절에 받침이 있을 때(화면임 · 기능임). 「보임 · 쓰임」 같은 동사 명사형과
   // 「놓임 · 쌓임 · 묶임」(받침 ㅎ · ㄲ · ㄶ)은 제외
-  if (w.endsWith("임") && w.length >= 2 && !NOUN_IM.has(w)) {
+  if (w.endsWith("임") && w.length >= 2 && !NOUN_IM.has(w) && !VERB_IM_STEMS.some((s) => w.slice(0, -1).endsWith(s))) {
     const j = jongseongIndexOf(w.charAt(w.length - 2));
     if (j > 0 && ![2, 6, 27].includes(j)) return { rule: "redundant-im", level: "info" };
   }

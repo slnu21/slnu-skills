@@ -84,7 +84,8 @@ type: page                   # page(기본) | home(표지) | glossary(용어 사
 | `::: screen <id> "캡션"` … `:::` | 화면 캡처 + 번호 상자. 안의 **번호 목록 = 영역 설명**(개수가 screens/<id>.yml 의 regions 수와 같아야 함). 캡션 생략 시 yml 의 caption |
 | `::: diagram <id> "캡션"` … `:::` | diagrams/<id>.svg 인라인 + (선택) 번호 목록 → SVG 의 data-step 과 연동 |
 | `[#2]` | 바로 앞 화면 · 도식의 2번 참조(빨간 원, 마우스를 올리면 그림 강조) |
-| `[[보관함]]` · `[[보관함\|이 기능]]` | 용어 명시 연결. 그 밖의 용어는 **페이지마다 첫 등장 자동 연결** |
+| `[#2@tasks-list]` | 이 페이지의 특정 화면 · 도식(`::: screen tasks-list`)의 2번. **한 페이지에 그림이 둘 이상이면 이 형식을 씀** — 빌드가 경고함 |
+| `[[보관함]]` · `[[보관함\|이 기능]]` | 용어 명시 연결. 그 밖의 용어는 **페이지마다 첫 등장 자동 연결**(두 글자 이상 · `auto: false` 아닌 용어만 — 한 글자 용어는 `[[ ]]` 로) |
 | `> [!NOTE]` `[!TIP]` `[!IMPORTANT]` `[!WARNING]` `[!CAUTION]` | 콜아웃: 참고 · 팁 · 중요 · 주의 · 위험 |
 | `[글](page-id)` · `[글](page-id#heading)` · `[글](#heading)` | 내부 링크(빌드 때 검사). 파일 경로(`../x.md`)는 쓰지 않음 |
 | `[글](manual:page-id#heading)` | 인수인계 → 설명서 링크(설명서 쪽 id 도 검사). 설명서에서 `handover:` 는 오류 |
@@ -116,22 +117,39 @@ type: page                   # page(기본) | home(표지) | glossary(용어 사
 ```yaml
 image: tasks-list.webp            # 캡처 결과(또는 직접 넣은 이미지). WebP 권장(작음)
 caption: { ko: 할 일 목록 — 샘플 데이터 「디자인팀 보드」, en: ... }
+display_scale: 2                  # (선택) 직접 넣은 이미지의 배율 — 문서에는 이미지 px ÷ 이 값 크기로 보임
 capture:                          # 없으면 직접 넣은 이미지로 보고 캡처를 건너뜀
   url: ../../app/index.html       # yml 기준 상대 경로 · http(s) · "/경로"(book.yml capture.base_url)
-  viewport: [1280, 760]
-  scale: 1                        # 2 = 선명(좌표 자동 환산)
-  wait: 300
-  steps: [ { click: "#newBtn" }, { type: { selector: ".search", text: "#디자인" } }, { waitFor: ".modal.open" } ]
-  clip: ".modal"                  # (선택) 이 요소 둘레만
-  # 데스크톱 창(Windows): kind: window, process: MyApp, title: "부분 제목", launch: ./bin/MyApp.exe
+  viewport: [1280, 760]           # [폭, auto] 또는 full_page: true → 페이지 전체 높이(최대 max_height, 기본 4000)
+  scale: 1                        # 2 = 선명. 문서에는 「CSS 크기」(이미지 ÷ scale)로 보이고 더 키우지 않음
+  format: webp                    # webp | png | jpeg (기본: image 확장자) · quality: 90
+  wait: 300                       # 불러온 뒤 기다릴 ms
+  device: { mobile: true, touch: true, user_agent: "Mozilla/5.0 (iPhone; …)" }   # (선택) 모바일 흉내
+  init: ./seed/init.js            # (선택) 페이지가 뜨기 전 실행 — 코드 문자열 · .js 파일 · 목록
+  shared_session: false           # 기본 false: 화면마다 새 브라우저 컨텍스트(저장소 · 쿠키 분리). true 면 앞 화면 상태를 이어 씀
+  steps:                          # 화면 상태 만들기 — 위에서부터 차례로
+    - click: "#newBtn"            # 누른 뒤 스크롤은 원래대로(keep_scroll: true 면 그대로)
+    - type: { selector: ".search", text: "#디자인" }
+    - key: Enter
+    - hover: ".card"
+    - waitFor: ".modal.open"
+    - wait: 200
+    - eval: "localStorage.setItem('k', '1')"     # 페이지 안에서 실행할 코드
+    - script: ./seed/tasks.js                    # 공용 시드 스크립트 파일(여러 화면이 함께 씀)
+    - reload: true                               # 넣은 데이터를 앱이 다시 읽게
+    - scroll: { selector: "#trend", offset: 64 } # 고정 머리막대 높이만큼 덜 내림
+  clip: ".modal"                  # (선택) 이 요소 둘레만 · clip_margin: 16
+  # 데스크톱 창(Windows): kind: window, process: MyApp, title: "부분 제목", launch: ./bin/MyApp.exe, wait_sec: 8
 regions:                          # 번호 순서 = 본문 영역 설명 순서
   - { n: 1, selector: "[data-doc=boards]", label: { ko: 보드 목록 } }   # 웹: CSS 셀렉터
-  - { n: 2, text: "새 할 일" }                                          # 웹: 보이는 글자로
+  - { n: 2, text: "새 할 일", pad: 6 }                                  # 웹: 보이는 글자로 · pad: 상자 여백(기본 4, 이웃과 붙으면 0)
   - { n: 3, automationId: SearchBox }                                  # 데스크톱: UI Automation id / name / className / controlType
   - { n: 4, rect: [10, 20, 100, 40], at: br }                          # 직접 좌표(이미지 px). at: 번호 원 위치 고정(tl·tr·bl·br·lm·rm·tm·bm)
 ```
 
-좌표는 `rect` 가 우선, 없으면 캡처가 남긴 `<id>.capture.json`. 이미지 크기가 캡처 기록과 다르면 빌드 오류(다시 캡처).
+좌표는 `rect` 가 우선, 없으면 캡처가 남긴 `<id>.capture.json`(scale 도 기록됨). 이미지 크기가 캡처 기록과 다르면 빌드 오류(다시 캡처). 번호 원은 모서리 바깥쪽에 놓이고 자리가 없으면 안으로 들어옴 — 원이 중요한 글자를 가리면 `at` 으로 옮김.
+
+`book.yml` 의 `handover.release_count`(기본 3)는 「최근 주요 변경」에 담을 릴리스 수 — 빌드가 쓰지 않는 작성 기준 값.
 
 ## 6. diagrams/<id>.svg
 

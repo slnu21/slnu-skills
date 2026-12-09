@@ -158,6 +158,47 @@ test("빌드: 인수인계 — 다른 책 링크 검사 · 가림 · 커밋 표�
   assert.match(r.html, /class="term" data-term="store"/);    // dev 용어 자동 연결
 });
 
+test("화면 표시 크기: 원래 크기 이상 키우지 않음 · 세로형 판별 · 번호 원은 보이는 크기 기준", async () => {
+  const { screenLayout } = await import("../app-docs/scripts/lib/render.mjs");
+  const phone = screenLayout(780, 1688, 2);
+  assert.deepEqual([phone.cssW, phone.cssH, phone.portrait], [390, 844, true]);
+  assert.equal(phone.r, 24);                         // 보이는 12px × 배율 2
+  const wide = screenLayout(1280, 760, 1);
+  assert.equal(wide.portrait, false);
+  assert.ok(wide.r > 12 && wide.r < 20);             // 880px 로 줄어 보이므로 조금 큼
+  const small = screenLayout(264, 300, 1);
+  assert.equal(small.cssW, 264);
+  assert.equal(small.r, 12);
+});
+
+test("번호 참조: [#n@id] 로 다른 그림 · 그림이 여럿이면 경고", () => {
+  const png = (() => { const b = Buffer.alloc(24); b.writeUInt32BE(0x89504e47, 0); b.writeUInt32BE(100, 16); b.writeUInt32BE(50, 20); return b; })();
+  const dir = tmpBook({
+    ...BASE,
+    "manual/ko/10-user/10-sec/10-list.md": "---\nid: list\ntitle: 목록\n---\n\n본문.\n\n::: screen a\n1. 하나\n2. 둘\n:::\n\n::: screen b\n1. 하나\n:::\n\n[#2@a] 와 [#1] 와 [#1@b] [#3@zz]\n",
+    "screens/a.yml": "image: a.png\nregions:\n  - { n: 1, rect: [0, 0, 10, 10] }\n  - { n: 2, rect: [20, 0, 10, 10] }\n",
+    "screens/b.yml": "image: b.png\nregions:\n  - { n: 1, rect: [0, 0, 10, 10] }\n",
+    "screens/a.png": png, "screens/b.png": png
+  });
+  const r = buildBook(dir, { kind: "manual", lang: "ko", date: "2026-01-01" });
+  assert.match(r.html, /class="n-ref" data-n="2" data-fig="list-f1"/);
+  assert.match(r.html, /class="n-ref" data-n="1" data-fig="list-f2"/);
+  assert.ok(r.report.warnings.some((w) => w.includes("여러 개인 페이지")));
+  assert.ok(r.report.errors.some((x) => x.includes("[#3@zz]")));
+});
+
+test("분리 출력(--split): CSS · JS 파일, 인라인 실행 스크립트 · style 속성 없음", () => {
+  const dir = tmpBook(BASE);
+  const r = buildBook(dir, { kind: "manual", lang: "ko", date: "2026-01-01", mode: "split" });
+  assert.match(r.html, /<link rel="stylesheet" href="book\.css">/);
+  assert.match(r.html, /<script src="book\.js" defer><\/script>/);
+  assert.doesNotMatch(r.html, /<script>\n/);
+  assert.doesNotMatch(r.html, /<style>/);
+  assert.doesNotMatch(r.html, /\sstyle="/);
+  assert.ok(r.assets.files.has("book.css") && r.assets.files.has("book.js"));
+  assert.match(r.assets.files.get("book.css").toString(), /url\(assets\/[0-9a-f]+\.woff2\)/);
+});
+
 test("빌드 오류: 없는 링크 · 설명서→인수인계 링크 · 없는 용어 · 화면 번호 불일치", () => {
   const dir = tmpBook({
     ...BASE,

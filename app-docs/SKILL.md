@@ -45,8 +45,9 @@ Keep `<book>/.progress.md` updated after every step (done items, decisions, what
 
 **0. Set up.** Confirm with the user: which mode(s); language(s) — **ask ko / en / both**; where the source lives (default `docs/app-docs/` in the app repo) and where outputs go (default `<book>/dist/`). Scaffold:
 ```
-node <skill>/scripts/init.mjs <book> --product "<App>" --kinds manual,handover --langs ko
+node <skill>/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds manual,handover --langs ko [--no-ops]
 ```
+(`--no-ops` for apps with no operator role — no server, accounts or admin screens; see `manual-guide.md` §2.)
 
 **1. Investigate the app.** Read the README, entry points, routes/screens, settings, build files, tests, git tags. Decide:
 - the **stack → capture method** (`capture-guide.md` decision table),
@@ -67,8 +68,9 @@ node <skill>/scripts/capture.mjs <book> --list     # desktop: also dump control 
 ```
 node <skill>/scripts/build.mjs <book> [--kind manual|handover] [--lang ko]
 node <skill>/scripts/verify.mjs <book>/dist/<file>.html --shots <book>/dist/shots
+node <skill>/scripts/verify.mjs <book>/dist/<file>.html --theme dark --widths 1280 --shots <book>/dist/shots
 ```
-Open a sample of the `--shots` images (at least: home, one screen page, glossary, one 390px page) and look for layout problems the checks cannot see. Then go through `qa-checklist.md`.
+Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open a sample (at least: home, every page with a screen, glossary, one 390px page, one dark page) and look for what the checks cannot see — badges covering text, cramped diagrams, odd crops. Then go through `qa-checklist.md`.
 
 **6. ✋ Checkpoint 3 — deliver.** Report: files, page counts, size, redactions, open questions. For the manual also hand over `*.help-map.json` (stable page/heading ids the app's help buttons can deep-link to: `manual.html#/<page>/<heading>`). Then ask whether a presentation is needed; if yes, follow `references/deck-handoff.md` (it calls the separate `slide-deck` skill if installed).
 

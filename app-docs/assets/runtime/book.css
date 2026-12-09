@@ -11,7 +11,7 @@ a { color: var(--brand); text-decoration: none; }
 a:hover { text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
 code, kbd, pre { font-family: var(--mono); }
-code { font-size: .88em; background: var(--bg-mute); padding: 1px 6px; border-radius: 5px; }
+code { font-size: .88em; background: var(--bg-mute); padding: 1px 4px; border-radius: 5px; }
 kbd { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--bg-soft); color: var(--ink-2); }
 pre { background: var(--bg-soft); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; overflow: auto; font-size: 13.5px; line-height: 1.6; }
 pre code { background: none; padding: 0; font-size: inherit; }
@@ -148,16 +148,17 @@ details.qa[open] > summary { border-bottom: 1px dashed var(--line); }
 /* 용어 */
 a.term { color: inherit; text-decoration: underline dotted var(--brand); text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: help; }
 a.term:hover { color: var(--brand); }
-.tip {
+/* 용어 툴팁 — 콜아웃 .callout.tip 과 이름이 겹치지 않게 .term-tip */
+.term-tip {
   position: absolute; z-index: 40; max-width: 330px; padding: 12px 14px; border-radius: 10px;
   background: var(--ink); color: var(--bg); font-size: 13.5px; line-height: 1.6; box-shadow: 0 10px 30px rgba(0, 0, 0, .2); pointer-events: none;
 }
-.tip[hidden] { display: none; }
-.tip b { font-size: 14.5px; }
-.tip .en { opacity: .7; margin-left: 4px; }
-.tip .aud { float: right; font-size: 11.5px; padding: 0 7px; border-radius: 99px; border: 1px solid currentColor; opacity: .8; margin-left: 8px; }
-.tip p { margin: 6px 0 4px; }
-.tip small { opacity: .65; }
+.term-tip[hidden] { display: none; }
+.term-tip b { font-size: 14.5px; }
+.term-tip .en { opacity: .7; margin-left: 4px; }
+.term-tip .aud { float: right; font-size: 11.5px; padding: 0 7px; border-radius: 99px; border: 1px solid currentColor; opacity: .8; margin-left: 8px; }
+.term-tip p { margin: 6px 0 4px; }
+.term-tip small { opacity: .65; }
 
 /* 다른 책 링크 (인수인계 → 설명서만) */
 a.xbook::before { content: attr(data-label); font-size: 11.5px; font-weight: 600; padding: 1px 7px; margin-right: 6px; border-radius: 99px; background: var(--role-logic); color: var(--role-logic-line); vertical-align: 1px; }
@@ -165,15 +166,23 @@ a.xbook::after { content: " ↗"; }
 .redacted { font-size: 13px; padding: 1px 8px; border-radius: 5px; background: var(--ink); color: var(--bg); font-family: var(--mono); white-space: nowrap; }
 
 /* ── 화면 캡처 + 번호 상자 ── */
-.screen { margin: 20px 0 8px; }
-.shot { position: relative; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); cursor: zoom-in; background: #fff; }
-.shot > img { display: block; width: 100%; height: auto; }
+/* 화면은 캡처 원래 크기(CSS px)까지만 — 작은 캡처를 본문 폭으로 키우지 않음 */
+.screen { margin: 20px 0 8px; text-align: center; }
+.shot { position: relative; display: inline-block; max-width: 100%; vertical-align: top; text-align: left; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); cursor: zoom-in; background: #fff; }
+.shot > img { display: block; max-width: 100%; height: auto; }
 .shot .anno { position: absolute; inset: 0; width: 100%; height: 100%; }
 .anno .box { cursor: pointer; transition: opacity .15s; outline: none; }
-.anno .box rect { fill: transparent; stroke: var(--mark); stroke-width: var(--sw, 3.5px); transition: fill .15s; }
-.anno .box circle { fill: var(--mark); stroke: #fff; stroke-width: calc(var(--sw, 3px) * .8); }
+.anno .box rect { fill: transparent; stroke: var(--mark); transition: fill .15s; }
+.anno .box circle { fill: var(--mark); stroke: #fff; }
 .anno .box text { fill: var(--on-mark); font-family: var(--font); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.anno .box.on rect, .anno .box:focus-visible rect { fill: var(--mark-soft); stroke-width: calc(var(--sw, 3.5px) * 1.5); }
+.anno .box.on rect, .anno .box:focus-visible rect { fill: var(--mark-soft); }
+/* 세로로 긴 휴대폰 화면: 넓은 창에서는 그림 왼쪽 · 영역 설명 오른쪽 */
+@media (min-width: 1025px) {
+  /* 그림 칸은 캡처 CSS 크기(img width 속성) 그대로, 설명 칸은 최소 260px 보장 */
+  .screen-block.portrait { display: grid; grid-template-columns: minmax(0, max-content) minmax(260px, 1fr); gap: 0 32px; align-items: start; }
+  .screen-block.portrait > .screen { margin-top: 20px; min-width: 0; }
+  .screen-block.portrait > .screen-notes { padding-top: 20px; min-width: 0; }
+}
 .screen.has-on .box:not(.on) { opacity: .2; }
 .screen.missing { padding: 24px; border: 2px dashed var(--danger); border-radius: var(--radius); color: var(--danger); }
 figcaption { font-size: 13px; color: var(--ink-3); text-align: center; margin-top: 8px; }
@@ -187,7 +196,8 @@ figcaption { font-size: 13px; color: var(--ink-3); text-align: center; margin-to
 .n-ref { width: 21px; height: 21px; font-size: 12px; vertical-align: 1px; margin-right: 2px; cursor: help; }
 
 /* ── 도식 ── */
-.diagram { margin: 20px 0 4px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-soft); }
+.diagram { margin: 20px 0 4px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-soft); overflow-x: auto; cursor: zoom-in; }
+@media (max-width: 860px) { .diagram .dg { min-width: 560px; } }   /* 좁은 화면: 글자가 읽히는 크기로 두고 가로 스크롤 · 눌러서 확대 */
 .diagram figcaption { margin-top: 10px; }
 .dg { display: block; width: 100%; height: auto; font-family: var(--font); }
 .dg [data-step], .dg .node { transition: opacity .15s; }
@@ -288,7 +298,9 @@ h2.gl-letter { font-size: 14px; color: var(--brand); border-top: 0; margin: 14px
 /* 확대 보기 */
 .lightbox { position: fixed; inset: 0; z-index: 60; background: rgba(10, 12, 16, .85); display: grid; place-items: center; padding: 3vw; cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
-.lightbox .shot { width: min(1400px, 94vw); cursor: zoom-out; }
+.lightbox .shot { cursor: zoom-out; }
+.lightbox .shot > img { width: auto; max-width: 94vw; max-height: 92vh; }
+.lightbox .dg { width: min(1400px, 94vw); max-height: 92vh; background: var(--bg-soft); border-radius: var(--radius); padding: 16px; }
 
 /* 앱 내장 모드 (?embed=1) — 브랜드 · 바닥 정보를 줄이고 여백을 좁힘 */
 .embed .brand, .embed .side-foot { display: none; }

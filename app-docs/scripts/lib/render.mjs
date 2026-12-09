@@ -50,7 +50,9 @@ export function loadScreen(bookDir, lang, id) {
   }).filter(Boolean);
   if (missing.length) return { error: `화면 ${id}: 영역 ${missing.join(", ")}번 좌표 없음 — 캡처(capture.mjs)를 돌리거나 rect 지정` };
   if (cap && cap.size && (cap.size[0] !== img.size.w || cap.size[1] !== img.size.h)) return { error: `화면 ${id}: 이미지 크기(${img.size.w}×${img.size.h})가 캡처 기록(${cap.size.join("×")})과 다름 — 다시 캡처` };
-  return { def, img, regions, file: yml };
+  // 표시 배율: yml display_scale → 캡처 기록 scale → capture.scale → 1
+  const scale = +(def.display_scale || (cap && cap.scale) || (def.capture && def.capture.scale) || 1);
+  return { def, img, regions, file: yml, scale };
 }
 
 // SVG 안의 id 가 다른 도식과 겹치지 않게 접두어를 붙임
@@ -147,23 +149,24 @@ function containerOpen(meta, env, ctx) {
     const s = loadScreen(ctx.bookDir, ctx.lang, meta.id);
     const fig = { kind: "screen", meta };
     env.figures.push(fig);
-    if (s.error) { env.problems.error(s.error); return `<figure class="screen missing" id="${escapeHtml(meta.figId)}"><figcaption>${escapeHtml(s.error)}</figcaption></figure>\n<div class="screen-notes">\n`; }
+    if (s.error) { env.problems.error(s.error); return `<div class="screen-block"><figure class="screen missing" id="${escapeHtml(meta.figId)}"><figcaption>${escapeHtml(s.error)}</figcaption></figure>\n<div class="screen-notes">\n`; }
     fig.regions = s.regions;
     const { w, h } = s.img.size;
-    const boxes = s.regions.map((r) => normalizeBox(r, s.img.size));
-    const badges = placeBadges(boxes, s.img.size, { radius: Math.round(Math.max(14, Math.min(w, 1600) / 64)) });
-    const r = Math.round(Math.max(14, Math.min(w, 1600) / 64));
+    const lay = screenLayout(w, h, s.scale);
+    const boxes = s.regions.map((r) => normalizeBox(r, s.img.size, { minSize: Math.round(20 * lay.k) }));
+    const badges = placeBadges(boxes, s.img.size, { radius: lay.r, gap: Math.round(3 * lay.k), margin: Math.round(2 * lay.k) });
     const caption = meta.caption || loc(s.def.caption, ctx.lang) || "";
     const src = ctx.assets.add(s.img);
+    // 굵기 · 크기는 SVG 속성으로(인라인 style 없음 → 엄격한 CSP 에서도 그대로)
     const boxSvg = boxes.map((b, k) => {
       const p = badges[k];
       const label = b.label ? `${b.n}. ${b.label}` : String(b.n);
-      return `<g class="box" data-step="${b.n}" tabindex="0" role="button" aria-label="${escapeHtml(label)}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${Math.round(r / 2.4)}"/>` +
-        `<circle cx="${p.cx}" cy="${p.cy}" r="${r}"/><text x="${p.cx}" y="${p.cy}" style="font-size:${Math.round(r * 1.05)}px">${b.n}</text></g>`;
+      return `<g class="box" data-step="${b.n}" tabindex="0" role="button" aria-label="${escapeHtml(label)}"><rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${Math.round(4 * lay.k)}" stroke-width="${lay.sw}"/>` +
+        `<circle cx="${p.cx}" cy="${p.cy}" r="${lay.r}" stroke-width="${(lay.sw * 0.7).toFixed(1)}"/><text x="${p.cx}" y="${p.cy}" font-size="${lay.fs}">${b.n}</text></g>`;
     }).join("");
-    return `<figure class="screen" id="${escapeHtml(meta.figId)}" data-screen="${escapeHtml(meta.id)}">` +
-      `<div class="shot" style="aspect-ratio:${w}/${h}"><img src="${src}" width="${w}" height="${h}" alt="${escapeHtml(caption)}" loading="lazy" decoding="async">` +
-      `<svg class="anno" viewBox="0 0 ${w} ${h}" style="--sw:${Math.max(2, w / 360).toFixed(1)}px">${boxSvg}</svg></div>` +
+    return `<div class="screen-block${lay.portrait ? " portrait" : ""}"><figure class="screen" id="${escapeHtml(meta.figId)}" data-screen="${escapeHtml(meta.id)}">` +
+      `<div class="shot"><img src="${src}" width="${lay.cssW}" height="${lay.cssH}" alt="${escapeHtml(caption)}" loading="lazy" decoding="async">` +
+      `<svg class="anno" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${boxSvg}</svg></div>` +
       (caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "") + `</figure>\n<div class="screen-notes">\n`;
   }
   if (name === "diagram") {
@@ -182,7 +185,20 @@ function containerOpen(meta, env, ctx) {
 
 function containerClose(meta) {
   if (meta.name === "details") return "</div></details>\n";
+  if (meta.name === "screen") return "</div></div>\n";   // .screen-notes + .screen-block
   return "</div>\n";
+}
+
+// 화면 표시 크기 계산: 캡처 배율(scale)로 나눈 CSS 크기 이상으로는 키우지 않음.
+// 번호 원 · 선 굵기는 「화면에 보이는 크기」 기준으로 정해 이미지 px 로 환산(k = 이미지 px / 보이는 px)
+export const CONTENT_PX = 880;
+export function screenLayout(w, h, scale = 1) {
+  const sc = scale > 0 ? scale : 1;
+  const cssW = Math.round(w / sc), cssH = Math.round(h / sc);
+  const portrait = h > w * 1.15 && cssW <= 560;
+  const shownW = Math.min(cssW, CONTENT_PX);
+  const k = w / shownW;
+  return { cssW, cssH, portrait, k, r: Math.round(12 * k), sw: +(2.5 * k).toFixed(1), fs: Math.round(13 * k) };
 }
 
 function inlineImage(tok, env, ctx, page) {

@@ -74,7 +74,9 @@ export function assemble(ctx, rendered) {
     if (ch) body = /<p class="lead">[\s\S]*?<\/p>/.test(body) ? body.replace(/(<p class="lead">[\s\S]*?<\/p>)/, `$1\n${ch}`) : ch + body;
     let head;
     if (p.type === "home") {
-      const sub = [loc(book.tagline, lang), book.version ? "v" + book.version : ""].filter(Boolean).join(" · ");
+      // 표지 부제: 설명서는 제품 한 줄 소개, 인수인계는 책 이름(또는 handover.tagline) — 고객용 문구가 개발 문서에 나오지 않게
+      const tagline = kind === "handover" ? (loc(book.handover.tagline, lang) || `${book.product} ${kindTitle}`) : loc(book.tagline, lang);
+      const sub = [tagline, book.version ? "v" + book.version : ""].filter(Boolean).join(" · ");
       head = `<div class="hero">${logoHtml(book, "logo-lg", assets)}<div><h1>${e(p.title)}</h1>${sub ? `<p class="sub">${e(sub)}</p>` : ""}</div></div>`;
     } else {
       const crumb = [e(p.part)];
@@ -176,7 +178,7 @@ ${articles.join("\n")}
   </main>
   <aside class="pagetoc" id="pagetoc" aria-label="${e(S.onThisPage)}"><div class="toc-title" id="tocTitle">${e(S.onThisPage)}</div><ul id="tocList"></ul><a class="toc-top" href="#" id="toTop">↑ ${e(S.toTop)}</a></aside>
 </div>
-<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="tip" class="term-tip" role="tooltip" hidden></div>
 <div id="search" class="search" hidden><div class="search-box" role="dialog" aria-modal="true" aria-label="${e(S.search)}"><input id="q" type="search" placeholder="${e(S.searchPlaceholder)}" aria-label="${e(S.search)}" autocomplete="off"><ul id="results" role="listbox"></ul><div class="search-foot"><kbd>↑</kbd><kbd>↓</kbd> ${e(S.navMove)} <kbd>Enter</kbd> ${e(S.navOpen)} <kbd>Esc</kbd> ${e(S.navClose)}</div></div></div>
 <div id="lightbox" class="lightbox" hidden></div>`;
 
@@ -203,8 +205,29 @@ function metaLine(ctx) {
 }
 
 // 최종 HTML 문자열
-export function htmlDocument({ lang, kind, title, css, runtimeJs, data, bodyHtml, notice }) {
+// split: CSS · JS 를 파일(book.css · book.js)로 — 인라인 스크립트 · 스타일을 막는 CSP 에서 쓰기 위함.
+// 데이터(application/json)는 실행되는 스크립트가 아니라 인라인으로 둠
+export function htmlDocument({ lang, kind, title, css, runtimeJs, data, bodyHtml, notice, split = false }) {
   const json = JSON.stringify(data).replace(/</g, "\\u003c");
+  if (split) return `<!DOCTYPE html>
+<html lang="${lang}" data-theme="light" data-book="${kind}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="app-docs">
+<title>${e(title)}</title>
+<!--
+${notice}
+-->
+<link rel="stylesheet" href="book.css">
+<script src="book.js" defer></script>
+</head>
+<body>
+${bodyHtml}
+<script type="application/json" id="book-data">${json}</script>
+</body>
+</html>
+`;
   return `<!DOCTYPE html>
 <html lang="${lang}" data-theme="light" data-book="${kind}">
 <head>

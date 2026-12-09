@@ -100,8 +100,14 @@ export function buildBook(bookDir, opts) {
     if (kind === "manual") for (const x of r.externalLinks) report.info.push(`${p.rel}: 외부 링크 — 앱 내장 · 오프라인에서는 열리지 않을 수 있음: ${x.href}`);
     if (p.depth === 3 && !p.summary && !/<p class="lead">/.test(r.html)) report.warnings.push(`${p.rel}: 요약(summary)도 첫 문단도 없음 — 섹션 카드가 비어 보임`);
   }
+  // 쓰이지 않은 용어: 링크된 것 + 본문에 글자로 나온 것(한 글자 · auto: false 용어 포함)은 「쓰임」.
+  // 인수인계에서는 사용자 · 운영자 전용 용어는 안 쓰여도 정상이라 빼고 봄
   const used = new Set(); for (const r of rendered.values()) for (const t of r.usedTerms) used.add(t);
-  const unused = terms.filter((t) => !used.has(t.id)).map((t) => t.term);
+  const allText = [...tree.pages.values()].map((p) => p.body).join("\n").toLowerCase();
+  const unused = terms
+    .filter((t) => !(kind === "handover" && (t.aud === "user" || t.aud === "ops")))
+    .filter((t) => !used.has(t.id) && ![t.term, ...(t.aliases || [])].some((n) => n && allText.includes(n.toLowerCase())))
+    .map((t) => t.term);
   if (unused.length) report.info.push(`본문에서 쓰이지 않은 용어 ${unused.length}개: ${unused.slice(0, 12).join(", ")}${unused.length > 12 ? " …" : ""}`);
 
   const date = today(opts.date);
@@ -122,7 +128,12 @@ export function buildBook(bookDir, opts) {
     `${book.product} — ${kindTitle} · app-docs 로 생성`,
     `Pretendard: Copyright (c) 2021 Kil Hyung-jin, SIL Open Font License 1.1 (https://github.com/orioncactus/pretendard)`
   ].join("\n");
-  const html = htmlDocument({ lang, kind, title: `${book.product} ${kindTitle}`, css, runtimeJs: runtime.js, data, bodyHtml, notice });
+  const split = opts.mode === "split";
+  const html = htmlDocument({ lang, kind, title: `${book.product} ${kindTitle}`, css, runtimeJs: runtime.js, data, bodyHtml, notice, split });
+  if (split) {
+    assets.files.set("book.css", Buffer.from(`/*\n${notice}\n*/\n` + css));
+    assets.files.set("book.js", Buffer.from(`/* ${notice.split("\n")[0]} */\n` + runtime.js));
+  }
 
   // 도움말 연결 표 (설명서): 페이지 id · 제목 id — 앱 도움말 버튼과의 약속
   const helpMap = kind === "manual" ? {

@@ -23,8 +23,9 @@ export function normalizeBox(box, img, opt = {}) {
 
 function round(v) { return Math.round(v * 10) / 10; }
 
-export function anchorPoint(box, at) {
-  const L = box.x, R = box.x + box.w, T = box.y, B = box.y + box.h, CX = box.x + box.w / 2, CY = box.y + box.h / 2;
+// out: 원 중심을 상자 바깥쪽으로 밀어내는 거리 — 원이 상자 안 글자를 덜 가리게(자리가 없으면 placeBadges 가 안으로 당김)
+export function anchorPoint(box, at, out = 0) {
+  const L = box.x - out, R = box.x + box.w + out, T = box.y - out, B = box.y + box.h + out, CX = box.x + box.w / 2, CY = box.y + box.h / 2;
   switch (at) {
     case "tl": return [L, T];
     case "tr": return [R, T];
@@ -61,7 +62,7 @@ export function placeBadges(boxes, img, opt = {}) {
     const order = box.at ? [box.at] : CANDIDATES;
     let best = null;
     order.forEach((at, pref) => {
-      const [ax, ay] = anchorPoint(box, at);
+      const [ax, ay] = anchorPoint(box, at, Math.round(r * 0.45));
       const cx = img ? clamp(ax, r + margin, img.w - r - margin) : ax;
       const cy = img ? clamp(ay, r + margin, img.h - r - margin) : ay;
       let score = pref * 0.5;

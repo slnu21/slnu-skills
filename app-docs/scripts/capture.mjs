@@ -28,7 +28,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { loadBook, readYaml, BuildError } from "./lib/config.mjs";
-import { launch, openPage, sleep, fileUrl } from "./lib/cdp.mjs";
+import { launch, openPage, sleep, fileUrl, newContext, closeContext } from "./lib/cdp.mjs";
 
 function parseArgs(argv) {
   const a = { _: [], only: null, lang: null, chrome: null, show: false, list: false };
@@ -63,20 +63,40 @@ const FIND_BY_TEXT = `(text) => {
   return best && best.r;
 }`;
 
-async function runSteps(page, steps) {
+// 단계 — 각 항목은 키 하나: click · hover · type · key · wait · waitFor · eval · script · scroll · reload
+//   click 뒤에는 스크롤을 원래대로 돌림(keep_scroll: true 면 그대로). scroll 은 { selector, offset } 도 가능
+export const STEP_KINDS = ["click", "hover", "type", "key", "wait", "waitFor", "eval", "script", "scroll", "reload"];
+async function runSteps(page, steps, baseDir) {
   for (const st of steps || []) {
-    const [k, v] = Object.entries(st)[0];
-    if (k === "click") await page.click(v);
+    const [k, v] = Object.entries(st).find(([key]) => STEP_KINDS.includes(key)) || [];
+    if (!k) throw new Error(`알 수 없는 단계: ${JSON.stringify(st)} — 쓸 수 있는 것: ${STEP_KINDS.join(", ")}`);
+    if (k === "click") await page.click(v, !!st.keep_scroll);
     else if (k === "hover") await page.hover(v);
     else if (k === "type") await page.type(v.selector, String(v.text));
     else if (k === "key") await page.key(String(v));
     else if (k === "wait") await sleep(+v);
     else if (k === "waitFor") await page.waitFor(v);
     else if (k === "eval") await page.eval(String(v));
-    else if (k === "scroll") await page.eval(`document.querySelector(${JSON.stringify(v)}).scrollIntoView({block:"start"})`);
-    else throw new Error(`알 수 없는 단계: ${k}`);
+    else if (k === "script") await page.eval(readScript(v, baseDir));
+    else if (k === "reload") { await page.goto(await page.eval("location.href")); }
+    else if (k === "scroll") {
+      const sel = typeof v === "string" ? v : v.selector, off = typeof v === "string" ? 0 : +(v.offset || 0);
+      await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error("scroll 대상 없음: " + ${JSON.stringify(sel)}); scrollTo(0, e.getBoundingClientRect().top + scrollY - ${off}); })()`);
+    }
     await sleep(80);
   }
+}
+
+// 공용 스크립트 파일(시드 데이터 등) — yml 기준 상대 경로
+function readScript(p, baseDir) {
+  const f = path.resolve(baseDir, String(p));
+  if (!fs.existsSync(f)) throw new Error(`스크립트 파일 없음: ${f}`);
+  return fs.readFileSync(f, "utf8");
+}
+
+// init: 페이지가 뜨기 전에 실행 — 문자열(코드) 또는 .js 파일 경로, 목록 가능
+function initScripts(init, baseDir) {
+  return [].concat(init || []).map((x) => (/\.m?js$/i.test(String(x)) && fs.existsSync(path.resolve(baseDir, String(x))) ? readScript(x, baseDir) : String(x)));
 }
 
 // PNG → WebP/JPEG 변환 (브라우저 canvas 로 — 외부 도구 없이)
@@ -118,7 +138,7 @@ async function captureWindow(conn, file, def, id, log, listElements) {
   for (const r of def.regions || []) if (r.rect) regions.push({ n: r.n, rect: r.rect });
   const missing = [].concat(res.missing || []);
   if (missing.length) log(`  ! ${id}: UI Automation 으로 찾지 못한 영역 ${missing.join(", ")}번 — automationId · name 확인 또는 rect 직접 지정`);
-  fs.writeFileSync(path.join(dir, `${id}.capture.json`), JSON.stringify({ image: def.image, size: res.size, regions, window: true, at: new Date().toISOString().slice(0, 10) }, null, 2) + "\n");
+  fs.writeFileSync(path.join(dir, `${id}.capture.json`), JSON.stringify({ image: def.image, size: res.size, scale: res.scale || 1, regions, window: true, at: new Date().toISOString().slice(0, 10) }, null, 2) + "\n");
   if (listElements) {
     const els = [].concat(res.elements || []);
     fs.writeFileSync(path.join(dir, `${id}.elements.json`), JSON.stringify(els, null, 1) + "\n");
@@ -135,16 +155,29 @@ export async function captureOne(conn, file, book, log = console.log, opts = {})
   if (!cap) return { id, skipped: "capture 항목 없음(직접 넣은 이미지)" };
   if (!def.image) throw new BuildError(`${id}: image 항목 필요`);
   if (cap.kind === "window") return captureWindow(conn, file, def, id, log, opts.list);
-  const [w, h] = cap.viewport || [1280, 800];
+  const [w, h0] = cap.viewport || [1280, 800];
+  let h = h0 === "auto" ? 800 : h0;
   const scale = +cap.scale || 1;
-  const page = await openPage(conn, { width: w, height: h, scale });
+  const dir = path.dirname(file);
+  const dev = cap.device || {};
+  // 화면마다 새 컨텍스트(저장소 분리) — 앞 화면이 넣은 데이터가 섞이지 않게. shared_session: true 면 함께 씀
+  const context = cap.shared_session ? null : await newContext(conn);
+  const page = await openPage(conn, { width: w, height: h, scale, mobile: !!dev.mobile, userAgent: dev.user_agent || null, touch: !!dev.touch, context, init: initScripts(cap.init, dir) });
   try {
-    const url = resolveUrl(cap.url, path.dirname(file), book);
+    const url = resolveUrl(cap.url, dir, book);
     await page.goto(url);
     await page.eval("document.fonts ? document.fonts.ready.then(() => true) : true");
     if (cap.wait) await sleep(+cap.wait);
-    await runSteps(page, cap.steps);
+    await runSteps(page, cap.steps, dir);
     await sleep(150);
+    // 전체 높이: full_page: true 또는 viewport [폭, auto]
+    if (cap.full_page || h0 === "auto") {
+      const full = await page.eval("Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0)");
+      h = Math.min(Math.max(+full || h, 200), cap.max_height || 4000);
+      await page.viewport(w, h, scale);
+      await page.eval("scrollTo(0, 0)");
+      await sleep(200);
+    }
     let clip = null;
     if (cap.clip) {
       const [r] = await page.rects([cap.clip]);
@@ -171,12 +204,14 @@ export async function captureOne(conn, file, book, log = console.log, opts = {})
     fs.mkdirSync(path.dirname(imgPath), { recursive: true });
     fs.writeFileSync(imgPath, buf);
     const size = clip ? [Math.round(clip.width * scale), Math.round(clip.height * scale)] : [w * scale, h * scale];
-    const out = { image: def.image, size, regions, url, at: new Date().toISOString().slice(0, 10) };
+    // url 은 yml 에 적은 그대로 — 절대 경로(사용자 폴더 이름)가 기록 파일에 남지 않게
+    const out = { image: def.image, size, scale, regions, url: cap.url, at: new Date().toISOString().slice(0, 10) };
     fs.writeFileSync(path.join(path.dirname(file), `${id}.capture.json`), JSON.stringify(out, null, 2) + "\n");
     if (page.logs.length) log(`  ! ${id} 페이지 콘솔 오류 ${page.logs.length}건: ${page.logs[0].text}`);
     return { id, image: imgPath, bytes: buf.length, regions: regions.length, logs: page.logs };
   } finally {
     await conn.send("Target.closeTarget", { targetId: page.targetId }).catch(() => {});
+    await closeContext(conn, context);
   }
 }
 

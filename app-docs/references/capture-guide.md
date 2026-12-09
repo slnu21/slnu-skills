@@ -23,12 +23,34 @@
 - 실제 고객 데이터 · 실존 인물 · 실제 계정은 쓰지 않음. 앱이 실제 데이터 폴더를 쓰면 **임시 폴더 · 별도 프로필**로 띄움(실제 데이터를 덮어쓰지 않게).
 - 날짜가 보이면 문서 기준일에 맞춤(오래돼 보이지 않게).
 
+### 브라우저 저장소에 시드 넣기 (서버 없는 웹 앱)
+
+로컬 저장소(localStorage · IndexedDB)만 쓰는 앱은 캡처 단계에서 가짜 데이터를 넣고 다시 불러옴. 화면마다 새 컨텍스트로 시작하므로(저장소가 비어 있음) 시드는 화면마다 넣음 — 공용 파일로 두고 `script:` 로 부름.
+
+```js
+// screens/seed/tasks.js — 날짜는 캡처하는 날 기준으로 계산해 늘 「최근」처럼 보이게
+const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+localStorage.setItem("app:v1", JSON.stringify({ tasks: [
+  { title: "메인 배너 시안", owner: "김하늘", due: day(-3) },
+  { title: "아이콘 세트 정리", owner: "이도윤", due: day(-6) }
+]}));
+```
+```yaml
+capture:
+  url: http://localhost:5173/
+  steps: [ { script: ./seed/tasks.js }, { reload: true }, { waitFor: "[data-doc=list]" } ]
+```
+
+IndexedDB 는 `script` 안에서 `indexedDB.open` → put 을 Promise 로 감싸 끝날 때까지 기다리게 함(마지막 식이 Promise 면 캡처가 기다림).
+
 ## 3. screens/<id>.yml 쓰는 요령
 
 - id = 화면 이름(kebab-case). 상태가 다르면 다른 id: `task-list`, `task-list-empty`, `add-task`.
 - 웹: 영역은 **안정적인 셀렉터**(data-* · id · aria-label). 클래스 이름이 해시면 `text:` 로. 셀렉터가 없으면 앱에 `data-doc` 속성을 넣자고 제안할 수 있음(사용자 확인).
-- viewport 는 실제 사용 크기(데스크톱 1280×800 전후). 문서 폭에서 글자가 읽히게 너무 크게 잡지 않음 — 1440 넘으면 `clip` 으로 부분을 찍음.
-- 대화상자 · 메뉴는 `steps` 로 열고 `clip` 으로 둘레만.
+- **크기 감각**: 문서 본문 칸은 넓은 창에서 약 620~880px. 1280 폭 전체 화면을 넣으면 앱 글자가 절반 크기로 보임 → 전체 모습 한 장 + 부분은 `clip` 으로 따로. 작은 부분 캡처는 원래 크기로 보이므로(키우지 않음) `scale: 2` 로 찍어 선명하게. 그림을 누르면 크게 보기가 열림.
+- 휴대폰 앱 · 모바일 웹: `viewport: [390, 844]`, `scale: 2`, `device: { mobile: true }`(UA 로 기기를 가르는 앱은 `user_agent` 도). 세로로 긴 화면은 넓은 창에서 그림 왼쪽 · 설명 오른쪽으로 놓임. 화면 길이가 들쭉날쭉하면 `viewport: [390, auto]`.
+- 대화상자 · 메뉴는 `steps` 로 열고 `clip` 으로 둘레만. 번호 원이 들어갈 자리가 필요하면 `clip_margin: 32`.
+- 광고 · 배너 · 개발 서버 주소처럼 고객 문서에 나오면 안 되는 것이 찍히면 viewport 를 바꾸거나 `eval` 로 숨김(`document.querySelector('.ad').remove()`).
 - 데스크톱: `process`(프로세스 이름) · `title`(창 제목 일부) · `launch`(없으면 실행). 영역은 `automationId` → `name` → `className`/`controlType` 순으로 안정적. `--list` 결과(`<id>.elements.json`)에서 고르고, 그 파일은 커밋하지 않음.
 
 ## 4. 찍은 뒤 확인 (체크포인트 2)
