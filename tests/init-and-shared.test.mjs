@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { scaffold } from "../app-docs/scripts/init.mjs";
-import { buildBook } from "../app-docs/scripts/lib/build-book.mjs";
+import { scaffold } from "../skills/app-docs/scripts/init.mjs";
+import { buildBook } from "../skills/app-docs/scripts/lib/build-book.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -29,8 +29,8 @@ test("뼈대 + 페이지 한 장씩 → 빌드 가능 (빈 파트는 오류로 �
   assert.deepEqual(r.report.errors, []);
 });
 
-test("공용 문체 지침: slide-deck 사본과 같음", { skip: !fs.existsSync(path.join(ROOT, "slide-deck", "references", "writing-style.md")) && "slide-deck 아직 없음" }, () => {
-  const a = fs.readFileSync(path.join(ROOT, "app-docs", "references", "writing-style.md"), "utf8");
-  const b = fs.readFileSync(path.join(ROOT, "slide-deck", "references", "writing-style.md"), "utf8");
+test("공용 문체 지침: slide-deck 사본과 같음", { skip: !fs.existsSync(path.join(ROOT, "skills", "slide-deck", "references", "writing-style.md")) && "slide-deck 아직 없음" }, () => {
+  const a = fs.readFileSync(path.join(ROOT, "skills", "app-docs", "references", "writing-style.md"), "utf8");
+  const b = fs.readFileSync(path.join(ROOT, "skills", "slide-deck", "references", "writing-style.md"), "utf8");
   assert.equal(a, b);
 });

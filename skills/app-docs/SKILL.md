@@ -37,7 +37,7 @@ Always read `references/writing-style.md` (style rules are the most common failu
 | Before delivering | `references/qa-checklist.md` |
 | User wants slides | `references/deck-handoff.md` |
 
-Scripts live in `scripts/` next to this file. Run them with the absolute path of this skill directory (shown as `<skill>` below).
+Scripts live in `scripts/` next to this file. Claude Code fills in `${CLAUDE_SKILL_DIR}` with this skill's folder; in other agents use the absolute path of the folder that contains this SKILL.md.
 
 ## Workflow
 
@@ -45,7 +45,7 @@ Keep `<book>/.progress.md` updated after every step (done items, decisions, what
 
 **0. Set up.** Confirm with the user: which mode(s); language(s) — **ask ko / en / both**; where the source lives (default `docs/app-docs/` in the app repo) and where outputs go (default `<book>/dist/`). Scaffold:
 ```
-node <skill>/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds manual,handover --langs ko [--no-ops]
+node ${CLAUDE_SKILL_DIR}/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds manual,handover --langs ko [--no-ops]
 ```
 (`--no-ops` for apps with no operator role — no server, accounts or admin screens; see `manual-guide.md` §2.)
 
@@ -58,17 +58,17 @@ node <skill>/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds
 
 **3. ✋ Checkpoint 2 — sample data and screens.** If no sample data exists, propose a minimal realistic data set (fictional names, plausible values) and build it **with** the user. Write `screens/*.yml`, run capture, look at every image yourself, then show the user the screen list plus a check list of anything sensitive visible in the images (real names, emails, internal URLs, tokens). Wait for approval.
 ```
-node <skill>/scripts/capture.mjs <book>            # web UI via CDP; kind: window for Windows desktop apps
-node <skill>/scripts/capture.mjs <book> --list     # desktop: also dump control names/ids to pick regions
+node ${CLAUDE_SKILL_DIR}/scripts/capture.mjs <book>            # web UI via CDP; kind: window for Windows desktop apps
+node ${CLAUDE_SKILL_DIR}/scripts/capture.mjs <book> --list     # desktop: also dump control names/ids to pick regions
 ```
 
 **4. Write.** Glossary first (it is the canonical vocabulary), then pages, then diagrams. Link instead of repeating: one fact lives on one page. Every section `index.md` gets a short intro; its child cards are generated.
 
 **5. Build and verify.** Fix every error; read every warning, the style list and the censor list.
 ```
-node <skill>/scripts/build.mjs <book> [--kind manual|handover] [--lang ko]
-node <skill>/scripts/verify.mjs <book>/dist/<file>.html --shots <book>/dist/shots
-node <skill>/scripts/verify.mjs <book>/dist/<file>.html --theme dark --widths 1280 --shots <book>/dist/shots
+node ${CLAUDE_SKILL_DIR}/scripts/build.mjs <book> [--kind manual|handover] [--lang ko]
+node ${CLAUDE_SKILL_DIR}/scripts/verify.mjs <book>/dist/<file>.html --shots <book>/dist/shots
+node ${CLAUDE_SKILL_DIR}/scripts/verify.mjs <book>/dist/<file>.html --theme dark --widths 1280 --shots <book>/dist/shots
 ```
 Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open a sample (at least: home, every page with a screen, glossary, one 390px page, one dark page) and look for what the checks cannot see — badges covering text, cramped diagrams, odd crops. Then go through `qa-checklist.md`.
 

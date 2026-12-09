@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeBox, placeBadges, anchorPoint, DEFAULTS } from "../app-docs/scripts/lib/anno-layout.mjs";
+import { normalizeBox, placeBadges, anchorPoint, DEFAULTS } from "../skills/app-docs/scripts/lib/anno-layout.mjs";
 
 const IMG = { w: 1280, h: 760 };
 const R = DEFAULTS.radius;

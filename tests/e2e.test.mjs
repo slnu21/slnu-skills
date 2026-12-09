@@ -6,9 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildBook } from "../app-docs/scripts/lib/build-book.mjs";
-import { findBrowser, launch, openPage, sleep, fileUrl } from "../app-docs/scripts/lib/cdp.mjs";
-import { verifyFile } from "../app-docs/scripts/verify.mjs";
+import { buildBook } from "../skills/app-docs/scripts/lib/build-book.mjs";
+import { findBrowser, launch, openPage, sleep, fileUrl } from "../skills/app-docs/scripts/lib/cdp.mjs";
+import { verifyFile } from "../skills/app-docs/scripts/verify.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BOOK = path.join(ROOT, "examples", "taskboard", "app-docs");

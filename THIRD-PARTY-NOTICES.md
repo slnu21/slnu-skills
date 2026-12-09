@@ -5,9 +5,9 @@ The skills in this repository bundle the following third-party components, each 
 
 | Component | Version | License | Where | Upstream |
 |---|---|---|---|---|
-| markdown-it | 14.3.3 | MIT | `app-docs/scripts/vendor/markdown-it.min.cjs` (+ `markdown-it.LICENSE.txt`) | https://github.com/markdown-it/markdown-it |
-| js-yaml | 4.3.3 | MIT | `app-docs/scripts/vendor/js-yaml.mjs` (+ `js-yaml.LICENSE.txt`) | https://github.com/nodeca/js-yaml |
-| Pretendard (Variable, dynamic subset) | 1.3.9 | SIL Open Font License 1.1 | `app-docs/assets/fonts/pretendard/` (+ `OFL.txt`) | https://github.com/orioncactus/pretendard |
+| markdown-it | 14.3.3 | MIT | `skills/app-docs/scripts/vendor/markdown-it.min.cjs` (+ `markdown-it.LICENSE.txt`) | https://github.com/markdown-it/markdown-it |
+| js-yaml | 4.3.3 | MIT | `skills/app-docs/scripts/vendor/js-yaml.mjs` (+ `js-yaml.LICENSE.txt`) | https://github.com/nodeca/js-yaml |
+| Pretendard (Variable, dynamic subset) | 1.3.9 | SIL Open Font License 1.1 | `skills/app-docs/assets/fonts/pretendard/` (+ `OFL.txt`) | https://github.com/orioncactus/pretendard |
 
 ## Pretendard in generated documents · 생성 문서 안의 Pretendard
 
