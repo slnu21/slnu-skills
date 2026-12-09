@@ -3,6 +3,20 @@
   "displayName": "App Docs — manual & handover web books",
   "version": "0.1.0",
   "description": "Write an app's user/operator manual and a developer handover guide as interactive single-file HTML web books: real screenshots with numbered callouts, glossary tooltips, diagrams, search. Markdown source, bundled Node scripts (no npm install).",
-  "author": { "name": "SlnU (slnu21)" },
-  "keywords": ["documentation", "manual", "user-guide", "handover", "onboarding", "html", "screenshots", "korean"]
+  "author": {
+    "name": "SlnU (slnu21)"
+  },
+  "homepage": "https://github.com/slnu21/slnu-skills/tree/main/skills/app-docs",
+  "repository": "https://github.com/slnu21/slnu-skills",
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "manual",
+    "user-guide",
+    "handover",
+    "onboarding",
+    "html",
+    "screenshots",
+    "korean"
+  ]
 }
