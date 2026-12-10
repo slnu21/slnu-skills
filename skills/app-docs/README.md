@@ -1,30 +1,122 @@
 # app-docs
 
 앱의 **사용 설명서**(사용자 · 운영자)와 **개발 인수인계** 문서를 단일 HTML 웹북으로 만드는 에이전트 스킬.
-Agent skill that builds an app's **user/operator manual** and **developer handover** as single-file interactive HTML web books.
+Agent skill that writes an app's **user/operator manual** and **developer handover** as single-file interactive HTML web books.
 
-- md 원본 → 단일 HTML: 페이지 트리 · 이 페이지 목차 · 검색 · 다크 모드 · 인쇄 · Markdown in, one HTML file out
-- 샘플 데이터로 찍은 실제 화면 + 번호 상자 · Real screenshots with numbered callouts (web via CDP, Windows desktop via UI Automation)
-- 용어 사전 툴팁 · 도식 · 검열(인수인계) · 앱 내장용 깊은 주소와 help-map · Glossary tooltips, diagrams, redaction, deep links for in-app help
-- Node.js 22+ 만 필요(npm 설치 없음), 캡처 · 점검에 Chrome/Edge · Needs only Node.js 22+ and Chrome/Edge
+[slnu-skills](../../README.md) 의 스킬 · Part of slnu-skills · [한국어](#한국어) · [English](#english)
 
-설치 · Install (Claude Code):
+---
 
+## 한국어
+
+### 한눈에
+
+- **md 원본 → 단일 HTML.** 왼쪽 페이지 트리(파트 › 섹션 › 페이지), 오른쪽 「이 페이지」 목차, 이전/다음, 검색(초성 검색), 다크 모드, 인쇄.
+- **실제 화면 + 번호 상자.** 샘플 데이터로 앱을 띄워 캡처(웹: Chrome/Edge 헤드리스, Windows 데스크톱: UI Automation). 번호에 마우스를 올리면 그림과 설명이 함께 강조됨.
+- **용어 사전이 정본.** 본문 용어에 툴팁, 누르면 사전으로. 설명서에는 개발 용어가 실리지 않음.
+- **고객 전달물 · 앱 내장 대비.** 오프라인 단일 파일, `#/페이지/제목` 깊은 주소 + `help-map.json`, `?embed=1`, 엄격한 CSP 용 `--split`.
+- **인수인계는 검열 필수.** 비밀 값 자동 가림 · 건수 표시, 내부 주소 확인 목록.
+- **디자인 토큰 · 글꼴 덮어쓰기.** 기본 → 조직 테마 → 책 설정 3층. 글꼴은 Pretendard 기본(쓴 글자 조각만 내장).
+- **한국어 · 영어.** 시작할 때 언어를 확인함. 한국어는 명사 종결형 문체.
+
+### 필요한 것
+
+- **Node.js 22 이상.** npm 설치 없음(라이브러리 동봉).
+- **Chrome · Edge · Chromium 중 하나.** 웹 화면 캡처와 배치 점검에 씀. 데스크톱 앱 캡처는 Windows PowerShell.
+
+### 설치
+
+이 스킬만 따로 설치됨. 방법 셋(플러그인 · 에이전트에게 맡기기 · 직접 복사)은 [루트 README](../../README.md#한국어) 참고. 요약:
+
+```text
+/plugin marketplace add slnu21/slnu-skills
+/plugin install app-docs@slnu-skills
 ```
-/plugin install app-docs --marketplace slnu21/slnu-skills
+
+### 쓰는 법
+
+앱 저장소에서 에이전트에게 말함:
+
+- 「이 앱 사용 설명서 만들어줘」 · 「운영자용 설명서도 넣어줘」
+- 「새로 온 개발자용 인수인계 문서 만들어줘」
+- 「지난번 설명서 갱신해줘」 — 바뀐 소스를 보고 고칠 페이지 · 다시 찍을 화면을 골라 줌
+
+스킬은 앱을 조사한 뒤 **세 번 확인**을 받음: ① 목차 초안 → ② 샘플 데이터 · 캡처 결과 → ③ 완성본(+ 발표 자료 필요 여부). 원본은 기본으로 앱 저장소의 `docs/app-docs/`, 결과 HTML 은 그 안의 `dist/` 에 생김(시작할 때 바꿀 수 있음).
+
+### 스크립트 (직접 돌릴 때)
+
+| 스크립트 | 하는 일 |
+|---|---|
+| `scripts/init.mjs <원본 폴더> --product "이름"` | 원본 폴더 뼈대 |
+| `scripts/capture.mjs <원본 폴더>` | `screens/*.yml` 대로 화면 캡처 · 번호 영역 기록 |
+| `scripts/build.mjs <원본 폴더> [--kind manual\|handover] [--lang ko\|en] [--split]` | 단일 HTML 빌드 · 링크 · 용어 · 검열 검사 |
+| `scripts/verify.mjs <결과.html> [--theme dark]` | 여러 화면 폭에서 배치 점검 · 사진 |
+
+모든 스크립트는 `--help` 로 옵션을 보여 줌. 원본 문법과 작성 규칙: [SKILL.md](SKILL.md) · [references/](references/).
+
+### 예제
+
+저장소의 [`examples/app-docs/taskboard/`](../../examples/app-docs/taskboard/) — 가상 앱 Taskboard(데모 웹앱 + 한/영 설명서 + 인수인계 원본). 저장소 루트에서:
+
+```bash
+npm run app-docs:example:capture
+npm run app-docs:example:build
+npm run app-docs:example:verify
 ```
 
-다른 에이전트는 이 폴더를 스킬 폴더에 복사 · For other agents, copy this folder into the skills directory.
+---
 
-에이전트에게 「이 앱 사용 설명서 만들어줘」 / "write a user manual for this app" 라고 하면 SKILL.md 의 절차(조사 → 목차 확인 → 캡처 확인 → 작성 → 빌드 · 점검 → 전달)를 따름.
+## English
+
+### At a glance
+
+- **Markdown in, one HTML file out.** Page tree on the left (part › section › page), on-this-page TOC on the right, prev/next, search (incl. Korean initial-consonant search), dark mode, print.
+- **Real screens with numbered callouts.** The app runs with sample data and is captured (web: headless Chrome/Edge via CDP; Windows desktop: UI Automation). Hover a number to highlight the area and its description together.
+- **Canonical glossary.** Terms get tooltips and link to the glossary. Developer terms never appear in the manual.
+- **Ready to ship with the app.** Offline single file, deep links `#/page/heading` plus `help-map.json`, `?embed=1`, `--split` for strict CSP hosts.
+- **Handover is redacted.** Secrets are masked and counted; internal addresses are listed for review.
+- **Overridable design tokens and fonts** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
+- **Korean and English.** The skill asks which language at the start.
+
+### Requirements
+
+- **Node.js 22+.** No npm install (libraries are bundled).
+- **Chrome, Edge or Chromium**, for capturing web screens and checking layout. Desktop capture uses Windows PowerShell.
+
+### Install
+
+This skill installs on its own. For the three ways (plugin · ask your agent · copy the folder), see the [root README](../../README.md#english). In short:
+
+```text
+/plugin marketplace add slnu21/slnu-skills
+/plugin install app-docs@slnu-skills
+```
+
+### Use
+
+In your app's repository, ask your agent:
+
+- "write a user manual for this app" · "include an operator guide too"
+- "write a handover guide for new developers"
+- "update the manual" — picks the pages to fix and screens to recapture from what changed in the source
+
+The skill investigates the app and stops for your approval **three times**: ① outline → ② sample data and screenshots → ③ final result (and whether you want slides). By default, sources go to `docs/app-docs/` in your app repository and the HTML to `dist/` inside it (you can change this at the start).
+
+### Scripts (to run them yourself)
 
 | Script | Purpose |
 |---|---|
-| `scripts/init.mjs` | 원본 폴더 뼈대 · scaffold a source folder |
-| `scripts/capture.mjs` | 화면 캡처 · capture screens |
-| `scripts/build.mjs` | 단일 HTML 빌드 · build |
-| `scripts/verify.mjs` | 여러 화면 폭 점검 · check layout at several widths |
+| `scripts/init.mjs <source dir> --product "Name"` | scaffold a source folder |
+| `scripts/capture.mjs <source dir>` | capture screens from `screens/*.yml`, record numbered regions |
+| `scripts/build.mjs <source dir> [--kind manual\|handover] [--lang ko\|en] [--split]` | build one HTML file; check links, terms, secrets |
+| `scripts/verify.mjs <book.html> [--theme dark]` | check layout at several widths, take screenshots |
 
-자세한 내용 · Details: [SKILL.md](SKILL.md) · [references/](references/) · 제3자 고지 · Notices: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)
+Every script prints its options with `--help`. Source syntax and writing rules: [SKILL.md](SKILL.md) · [references/](references/) (Korean).
 
-라이선스 · License: [MIT](LICENSE) © 2026 SlnU (slnu21). 생성 HTML 머리 주석의 런타임 고지 한 줄은 지우지 말 것 · Keep the one-line runtime notice in generated HTML.
+### Example
+
+[`examples/app-docs/taskboard/`](../../examples/app-docs/taskboard/) in the repository: a fictional app (demo web app + Korean/English manual + Korean handover sources). From the repository root, run the three `npm run app-docs:example:*` commands above.
+
+---
+
+라이선스 · License: [MIT](LICENSE) © 2026 SlnU (slnu21). 생성 HTML 머리 주석의 런타임 고지 한 줄은 지우지 말 것 · Keep the one-line runtime notice in generated HTML. 제3자 고지 · Notices: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)

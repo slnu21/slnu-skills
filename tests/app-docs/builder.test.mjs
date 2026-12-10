@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { parseGlossary, glossaryFor } from "../skills/app-docs/scripts/lib/glossary.mjs";
-import { splitFrontmatter, slugOfName, readBookTree } from "../skills/app-docs/scripts/lib/source.mjs";
-import { deepMerge, loc, resolveTheme } from "../skills/app-docs/scripts/lib/config.mjs";
-import { slugify, parseArgs } from "../skills/app-docs/scripts/lib/markdown.mjs";
-import { prefixSvgIds, prepareSvg } from "../skills/app-docs/scripts/lib/render.mjs";
-import { contrast, checkContrast, selectChunks, quoteFamily } from "../skills/app-docs/scripts/lib/theme.mjs";
-import { imageSize } from "../skills/app-docs/scripts/lib/images.mjs";
-import { compareHelpMap, buildBook, RUNTIME_NOTICE } from "../skills/app-docs/scripts/lib/build-book.mjs";
-import { firstSentence } from "../skills/app-docs/scripts/lib/assemble.mjs";
+import { parseGlossary, glossaryFor } from "../../skills/app-docs/scripts/lib/glossary.mjs";
+import { splitFrontmatter, slugOfName, readBookTree } from "../../skills/app-docs/scripts/lib/source.mjs";
+import { deepMerge, loc, resolveTheme } from "../../skills/app-docs/scripts/lib/config.mjs";
+import { slugify, parseArgs } from "../../skills/app-docs/scripts/lib/markdown.mjs";
+import { prefixSvgIds, prepareSvg } from "../../skills/app-docs/scripts/lib/render.mjs";
+import { contrast, checkContrast, selectChunks, quoteFamily } from "../../skills/app-docs/scripts/lib/theme.mjs";
+import { imageSize } from "../../skills/app-docs/scripts/lib/images.mjs";
+import { compareHelpMap, buildBook, RUNTIME_NOTICE } from "../../skills/app-docs/scripts/lib/build-book.mjs";
+import { firstSentence } from "../../skills/app-docs/scripts/lib/assemble.mjs";
 
 function tmpBook(files) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-test-"));
@@ -164,7 +164,7 @@ test("빌드: 인수인계 — 다른 책 링크 검사 · 가림 · 커밋 표�
 });
 
 test("화면 표시 크기: 원래 크기 이상 키우지 않음 · 세로형 판별 · 번호 원은 보이는 크기 기준", async () => {
-  const { screenLayout } = await import("../skills/app-docs/scripts/lib/render.mjs");
+  const { screenLayout } = await import("../../skills/app-docs/scripts/lib/render.mjs");
   const phone = screenLayout(780, 1688, 2);
   assert.deepEqual([phone.cssW, phone.cssH, phone.portrait], [390, 844, true]);
   assert.equal(phone.r, 24);                         // 보이는 12px × 배율 2

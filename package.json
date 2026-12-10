@@ -1,13 +1,17 @@
 {
-  "name": "doc-skills",
+  "name": "slnu-skills",
   "private": true,
-  "description": "Agent skills for app documentation — dev/test scripts only, no dependencies",
+  "description": "Agent skills by SlnU — dev/test scripts only, no dependencies",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
-    "example:capture": "node skills/app-docs/scripts/capture.mjs examples/taskboard/app-docs",
-    "example:build": "node skills/app-docs/scripts/build.mjs examples/taskboard/app-docs --out out/taskboard",
-    "example:verify": "node skills/app-docs/scripts/verify.mjs out/taskboard/taskboard-manual.ko.html out/taskboard/taskboard-handover.ko.html"
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "sync-shared": "node scripts/sync-shared.mjs",
+    "check-shared": "node scripts/sync-shared.mjs --check",
+    "app-docs:example:capture": "node skills/app-docs/scripts/capture.mjs examples/app-docs/taskboard/app-docs",
+    "app-docs:example:build": "node skills/app-docs/scripts/build.mjs examples/app-docs/taskboard/app-docs --out out/taskboard",
+    "app-docs:example:verify": "node skills/app-docs/scripts/verify.mjs out/taskboard/taskboard-manual.ko.html out/taskboard/taskboard-handover.ko.html"
   }
 }

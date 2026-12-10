@@ -3,11 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { scaffold } from "../skills/app-docs/scripts/init.mjs";
-import { buildBook } from "../skills/app-docs/scripts/lib/build-book.mjs";
+import { scaffold } from "../../skills/app-docs/scripts/init.mjs";
+import { buildBook } from "../../skills/app-docs/scripts/lib/build-book.mjs";
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 test("뼈대 만들기: 두 책 · 두 언어, 다시 실행해도 덮어쓰지 않음", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-init-"));
@@ -27,10 +25,4 @@ test("뼈대 + 페이지 한 장씩 → 빌드 가능 (빈 파트는 오류로 �
   fs.writeFileSync(path.join(dir, "manual/ko/00-start/00-home.md"), fs.readFileSync(path.join(dir, "manual/ko/00-start/00-home.md"), "utf8").replace("TODO-user-section", "a").replace("TODO-ops-section", "b"));
   const r = buildBook(dir, { kind: "manual", lang: "ko", date: "2026-01-01" });
   assert.deepEqual(r.report.errors, []);
-});
-
-test("공용 문체 지침: slide-deck 사본과 같음", { skip: !fs.existsSync(path.join(ROOT, "skills", "slide-deck", "references", "writing-style.md")) && "slide-deck 아직 없음" }, () => {
-  const a = fs.readFileSync(path.join(ROOT, "skills", "app-docs", "references", "writing-style.md"), "utf8");
-  const b = fs.readFileSync(path.join(ROOT, "skills", "slide-deck", "references", "writing-style.md"), "utf8");
-  assert.equal(a, b);
 });

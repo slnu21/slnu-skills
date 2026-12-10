@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { choseongOf, jongseongIndexOf, indexKey, indexLabel, indexOrder, toChoseong, isChoseongQuery, matches } from "../skills/app-docs/scripts/lib/shared/hangul.mjs";
+import { choseongOf, jongseongIndexOf, indexKey, indexLabel, indexOrder, toChoseong, isChoseongQuery, matches } from "../../skills/app-docs/scripts/lib/shared/hangul.mjs";
 
 test("음절의 초성 · 받침", () => {
   assert.equal(choseongOf("보"), "ㅂ");

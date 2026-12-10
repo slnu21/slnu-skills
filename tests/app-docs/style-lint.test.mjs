@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkSentence, lintMarkdown } from "../skills/app-docs/scripts/lib/style-lint.mjs";
+import { checkSentence, lintMarkdown } from "../../skills/app-docs/scripts/lib/style-lint.mjs";
 
 const rule = (s) => (checkSentence(s) || {}).rule || null;
 
