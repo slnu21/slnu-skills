@@ -1,0 +1,8 @@
+{
+  "$comment": "여러 스킬이 함께 쓰는 파일의 정본 → 사본 위치. 스킬은 따로 설치되므로 서로의 파일을 참조할 수 없어 사본을 둠. 정본만 고치고 `npm run sync-shared` · Canonical shared files → their copies inside each skill. Edit the canonical file, then run `npm run sync-shared`.",
+  "files": {
+    "writing-style.md": [
+      "skills/app-docs/references/writing-style.md"
+    ]
+  }
+}

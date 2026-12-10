@@ -1,6 +1,6 @@
 # Writing style — 문체와 쉬운 설명
 
-> 공용 지침. `slide-deck` 스킬에도 같은 사본이 들어감(저장소의 `tests/init-and-shared.test.mjs` 가 두 사본이 같은지 검사). 고칠 때는 두 곳을 함께.
+> 공용 지침. 정본은 저장소의 `shared/writing-style.md`, 이 파일은 사본(`slide-deck` 등 다른 스킬에도 같은 사본). 고칠 때는 정본을 고치고 `npm run sync-shared`.
 
 ## 1. 한국어: 명사 종결형
 

@@ -100,6 +100,7 @@ function parseArgs(argv) {
     else if (v === "--viewport-only") a.viewportOnly = true;
     else if (v === "--chrome") a.chrome = argv[++i];
     else if (v === "--json") a.json = true;
+    else if (v === "--help" || v === "-h") a.help = true;
     else a._.push(v);
   }
   return a;
@@ -107,7 +108,7 @@ function parseArgs(argv) {
 
 export async function main(argv) {
   const a = parseArgs(argv);
-  if (!a._.length) { console.log("사용법: node verify.mjs <결과.html> [--widths 1920,1280,1024,800,390] [--shots 폴더] [--theme light|dark] [--viewport-only] [--chrome 경로] [--json]\n  사진은 <폴더>/<html 이름>/<폭>-<페이지>.png (기본: 페이지 전체 높이)"); return 2; }
+  if (!a._.length || a.help) { console.log("사용법: node verify.mjs <결과.html> [--widths 1920,1280,1024,800,390] [--shots 폴더] [--theme light|dark] [--viewport-only] [--chrome 경로] [--json]\n  사진은 <폴더>/<html 이름>/<폭>-<페이지>.png (기본: 페이지 전체 높이)"); return 2; }
   let bad = 0;
   for (const f of a._) {
     if (!fs.existsSync(f)) { console.error(`✖ 파일 없음: ${f}`); bad++; continue; }

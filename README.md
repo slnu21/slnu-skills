@@ -1,102 +1,213 @@
 # slnu-skills
 
-SlnU 가 만든 **에이전트 스킬 모음**. 스킬마다 따로 설치할 수 있음.
-**Agent skills by SlnU.** Each skill installs on its own.
+SlnU 가 만든 **에이전트 스킬 모음**. 저장소 전체가 아니라 **필요한 스킬만 골라 설치**함. 누구나 상업적으로도 자유롭게 사용 가능(MIT).
+**Agent skills by SlnU.** Install **only the skills you need**, not the whole repository. Free for any use, including commercial (MIT).
 
-| 스킬 · Skill | 하는 일 · What it does | 상태 · Status |
-|---|---|---|
-| [`app-docs`](skills/app-docs/) | 앱의 **사용 설명서**(사용자 · 운영자)와 **개발 인수인계** 문서를 실제 화면 캡처 · 번호 설명 · 용어 툴팁 · 도식이 든 **단일 HTML 웹북**으로 만듦 · Builds an app's **user/operator manual** and **developer handover** as single-file interactive HTML web books | 0.1.0 |
-| `slide-deck` | 같은 원본에서 발표 자료(HTML 덱 · PPTX) · Presentations from the same sources | 계획 · planned |
+[한국어](#한국어) · [English](#english) · [스킬 추가 · Adding a skill](CONTRIBUTING.md)
+
+## 스킬 목록 · Skills
+
+<!-- 스킬을 추가하면 이 표에 한 줄 추가 (tests/repo 가 검사) · Add one row per skill (checked by tests/repo) -->
+| 스킬 · Skill | 하는 일 · What it does | 필요한 것 · Needs | 버전 · Version |
+|---|---|---|---|
+| [`app-docs`](skills/app-docs/) | 앱 **사용 설명서**(사용자 · 운영자)와 **개발 인수인계** 문서를 실제 화면 캡처 · 번호 설명 · 용어 툴팁 · 도식이 든 단일 HTML 웹북으로 작성 · Writes an app's **user/operator manual** and **developer handover** as single-file interactive HTML web books | Node.js 22+, Chrome/Edge | 0.1.0 |
+| `slide-deck` | 같은 원본에서 발표 자료(HTML 덱 · PPTX) · Presentations from the same sources | — | 계획 · planned |
 
 ---
 
 ## 한국어
 
-### app-docs 한눈에
+설치 방법은 셋 중 편한 것 하나. 어느 방법이든 **스킬 하나 = 폴더 하나**라 쓸 스킬만 설치됨.
 
-- **md 원본 → 단일 HTML.** 왼쪽 페이지 트리(파트 › 섹션 › 페이지), 오른쪽 「이 페이지」 목차, 이전/다음, 검색(초성 검색), 다크 모드.
-- **실제 화면 + 번호 상자.** 샘플 데이터로 앱을 띄워 캡처(웹: Chrome/Edge 헤드리스, Windows 데스크톱: UI Automation). 번호에 마우스를 올리면 그림과 설명이 함께 강조됨.
-- **용어 사전이 정본.** 본문 용어에 툴팁, 누르면 사전으로. 설명서에는 개발 용어가 실리지 않음.
-- **고객 전달물 · 앱 내장 대비.** 오프라인 단일 파일, `#/페이지/제목` 깊은 주소 + `help-map.json`, `?embed=1`, 엄격한 CSP 용 `--split`.
-- **인수인계는 검열 필수.** 비밀 값 자동 가림 · 건수 표시, 내부 주소 확인 목록.
-- **디자인 토큰 · 글꼴 덮어쓰기.** 기본 → 조직 테마 → 책 설정 3층. 글꼴은 Pretendard 기본(쓴 글자 조각만 내장).
-- **필요한 것**: Node.js 22 이상(npm 설치 없음), 캡처 · 점검에 Chrome/Edge/Chromium.
+| 방법 | 이럴 때 | 업데이트 |
+|---|---|---|
+| [A. Claude Code 플러그인](#a-claude-code-플러그인-권장) | Claude Code 사용 (권장) | 명령 한 줄 |
+| [B. 에이전트에게 맡기기](#b-에이전트에게-맡기기) | 명령을 외우기 싫을 때 · 다른 에이전트 도구 | 다시 부탁 |
+| [C. 직접 복사](#c-직접-복사) | 플러그인 기능이 없는 도구 · 오프라인 | 폴더 교체 |
 
-### 설치
+### A. Claude Code 플러그인 (권장)
 
-Claude Code 플러그인으로:
-```
-/plugin marketplace add slnu21/<저장소>
+Claude Code 안에서 두 줄. 저장소를 마켓플레이스로 한 번 등록하고, 쓸 스킬만 골라 설치함.
+
+```text
+/plugin marketplace add slnu21/slnu-skills
 /plugin install app-docs@slnu-skills
 ```
-또는 `skills/app-docs/` 폴더를 `~/.claude/skills/app-docs/` 로 복사(다른 에이전트 도구에서도 SKILL.md 형식 그대로 사용 가능).
+
+터미널에서 같은 일:
+
+```bash
+claude plugin marketplace add slnu21/slnu-skills
+claude plugin install app-docs@slnu-skills                   # 나만 (기본: user)
+claude plugin install app-docs@slnu-skills --scope project   # 이 프로젝트 팀 전체 (.claude/settings.json 에 기록)
+```
+
+- 설치 후 **새 세션**을 열면 스킬이 잡힘. 확인: `claude plugin list` 또는 `/plugin`.
+- 다른 스킬이 필요해지면 `claude plugin install <스킬 이름>@slnu-skills` 만 추가로 실행.
+
+업데이트 · 삭제:
+
+```bash
+claude plugin marketplace update slnu-skills   # 스킬 목록 · 새 버전 받아 오기
+claude plugin update app-docs@slnu-skills      # 설치한 스킬을 새 버전으로
+claude plugin uninstall app-docs@slnu-skills   # 스킬 삭제
+claude plugin marketplace remove slnu-skills   # 마켓플레이스 등록 해제
+```
+
+### B. 에이전트에게 맡기기
+
+셸을 쓸 수 있는 에이전트(Claude Code 등)라면 이렇게 말하면 됨. 에이전트가 저장소를 내려받아 그 스킬 폴더만 복사함.
+
+```text
+https://github.com/slnu21/slnu-skills 에서 app-docs 스킬만 내 스킬 폴더에 설치해줘
+```
+
+- 이 프로젝트에서만 쓰려면 「이 프로젝트에만」을 덧붙임 → `<프로젝트>/.claude/skills/` 에 설치.
+- 설치 뒤 에이전트가 「필요한 것」(예: `node --version` 22 이상)을 확인하게 하면 좋음.
+
+### C. 직접 복사
+
+스킬은 `SKILL.md` 가 든 **폴더 하나**. 그 폴더를 에이전트가 읽는 스킬 폴더에 복사하면 끝.
+
+1. 내려받기 — GitHub 의 **Code → Download ZIP**, 또는
+   ```bash
+   git clone --depth 1 https://github.com/slnu21/slnu-skills.git
+   ```
+2. 필요한 `skills/<스킬 이름>/` 폴더만 복사
+
+   | 어디서 쓰나 | 복사할 곳 |
+   |---|---|
+   | Claude Code — 내 모든 프로젝트 | `~/.claude/skills/<스킬 이름>/` |
+   | Claude Code — 이 프로젝트만(팀과 공유) | `<프로젝트>/.claude/skills/<스킬 이름>/` |
+   | 다른 에이전트 도구 | 그 도구의 스킬 폴더(SKILL.md 형식을 읽는 도구) |
+
+   Windows PowerShell:
+   ```powershell
+   Copy-Item -Recurse slnu-skills\skills\app-docs "$HOME\.claude\skills\app-docs"
+   ```
+   macOS · Linux:
+   ```bash
+   mkdir -p ~/.claude/skills && cp -R slnu-skills/skills/app-docs ~/.claude/skills/
+   ```
+3. 업데이트는 새로 받아 폴더를 통째로 바꿈. 직접 복사한 스킬은 자동 업데이트되지 않음.
+
+> [!NOTE]
+> 스크립트를 내 컴퓨터에서 실행하는 스킬(`app-docs` 등)은 셸을 쓸 수 있는 에이전트(Claude Code 등)에서만 동작함. 스킬마다 필요한 프로그램은 위 표의 「필요한 것」. npm 설치는 필요 없음.
 
 ### 쓰는 법
 
-에이전트에게 말하면 됨: 「이 앱 사용 설명서 만들어줘」 · 「새로 온 개발자용 인수인계 문서 만들어줘」 · 「설명서 갱신해줘」.
-스킬이 앱을 조사하고 **세 번 확인**을 받음: 목차 → 샘플 데이터 · 캡처 → 완성본(+ 발표 자료 여부).
+설치한 뒤에는 에이전트에게 평소처럼 말하면 스킬이 알아서 불려 옴. 스킬별 예시 · 옵션 · 예제는 각 스킬의 README:
 
-직접 돌릴 수 있는 스크립트(`skills/app-docs/scripts/`): `init.mjs`(뼈대) · `capture.mjs`(캡처) · `build.mjs`(빌드) · `verify.mjs`(여러 화면 폭 점검).
-
-### 예제
-
-`examples/taskboard/` — 가상 앱 Taskboard(데모 웹앱 + 한/영 설명서 + 인수인계 원본).
-```
-npm run example:capture && npm run example:build && npm run example:verify
-```
+- [`app-docs`](skills/app-docs/README.md) — 「이 앱 사용 설명서 만들어줘」 · 「새로 온 개발자용 인수인계 문서 만들어줘」
 
 ---
 
 ## English
 
-### app-docs at a glance
+Pick any one of three ways. Either way, **one skill = one folder**, so only the skills you choose get installed.
 
-- **Markdown in, one HTML file out.** Page tree on the left (part › section › page), on-this-page TOC on the right, prev/next, search (incl. Korean initial-consonant search), dark mode.
-- **Real screens with numbered callouts.** The app runs with sample data and is captured (web: headless Chrome/Edge via CDP; Windows desktop: UI Automation). Hover a number to highlight the area and its description together.
-- **Canonical glossary.** Terms get tooltips and link to the glossary. Developer terms never appear in the manual.
-- **Ready to ship with the app.** Offline single file, deep links `#/page/heading` plus `help-map.json`, `?embed=1`, `--split` for strict CSP hosts.
-- **Handover is redacted.** Secrets are masked and counted; internal addresses are listed for review.
-- **Design tokens and fonts are overridable** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
-- **Requirements**: Node.js 22+ (no npm install); Chrome/Edge/Chromium for capture and verification.
+| Way | When | Updates |
+|---|---|---|
+| [A. Claude Code plugin](#a-claude-code-plugin-recommended) | You use Claude Code (recommended) | one command |
+| [B. Ask your agent](#b-ask-your-agent) | You'd rather not type commands · other agent tools | ask again |
+| [C. Copy the folder](#c-copy-the-folder) | Tools without plugins · offline | replace the folder |
 
-### Install
+### A. Claude Code plugin (recommended)
 
-As a Claude Code plugin:
-```
-/plugin marketplace add slnu21/<repo>
+Inside Claude Code, two lines: register this repository as a marketplace once, then install only the skills you want.
+
+```text
+/plugin marketplace add slnu21/slnu-skills
 /plugin install app-docs@slnu-skills
 ```
-Or copy `skills/app-docs/` to `~/.claude/skills/app-docs/` (the SKILL.md format also works in other agent tools).
+
+From a terminal:
+
+```bash
+claude plugin marketplace add slnu21/slnu-skills
+claude plugin install app-docs@slnu-skills                   # just you (default scope: user)
+claude plugin install app-docs@slnu-skills --scope project   # the whole team on this project (written to .claude/settings.json)
+```
+
+- Start a **new session** after installing. Check with `claude plugin list` or `/plugin`.
+- Need another skill later? Run `claude plugin install <skill name>@slnu-skills`.
+
+Update · remove:
+
+```bash
+claude plugin marketplace update slnu-skills   # fetch the skill list and new versions
+claude plugin update app-docs@slnu-skills      # update an installed skill
+claude plugin uninstall app-docs@slnu-skills   # remove a skill
+claude plugin marketplace remove slnu-skills   # unregister the marketplace
+```
+
+### B. Ask your agent
+
+If your agent can use a shell (Claude Code and similar), just ask. It downloads the repository and copies only that skill's folder.
+
+```text
+Install only the app-docs skill from https://github.com/slnu21/slnu-skills into my skills folder
+```
+
+- Add "for this project only" to install into `<project>/.claude/skills/`.
+- It helps to have the agent check the requirements afterwards (e.g. `node --version` 22 or later).
+
+### C. Copy the folder
+
+A skill is **one folder** containing `SKILL.md`. Copy that folder into the skills directory your agent reads.
+
+1. Download — GitHub **Code → Download ZIP**, or
+   ```bash
+   git clone --depth 1 https://github.com/slnu21/slnu-skills.git
+   ```
+2. Copy only the `skills/<skill name>/` folders you need
+
+   | Where | Copy to |
+   |---|---|
+   | Claude Code — all my projects | `~/.claude/skills/<skill name>/` |
+   | Claude Code — this project only (shared with the team) | `<project>/.claude/skills/<skill name>/` |
+   | Other agent tools | that tool's skills directory (tools that read the SKILL.md format) |
+
+   Windows PowerShell:
+   ```powershell
+   Copy-Item -Recurse slnu-skills\skills\app-docs "$HOME\.claude\skills\app-docs"
+   ```
+   macOS · Linux:
+   ```bash
+   mkdir -p ~/.claude/skills && cp -R slnu-skills/skills/app-docs ~/.claude/skills/
+   ```
+3. To update, download again and replace the whole folder. Copied skills do not update themselves.
+
+> [!NOTE]
+> Skills that run scripts on your machine (such as `app-docs`) work only in agents that can use a shell (Claude Code and similar). Each skill's requirements are in the "Needs" column above. No npm install.
 
 ### Use
 
-Ask your agent: "write a user manual for this app", "write a handover guide for new developers", "update the manual". The skill investigates the app and stops for your approval three times: outline → sample data & screenshots → final result (and whether you want slides).
+Once installed, just ask your agent; the skill is picked up automatically. Examples, options and samples are in each skill's README:
 
-Scripts you can run yourself (`skills/app-docs/scripts/`): `init.mjs`, `capture.mjs`, `build.mjs`, `verify.mjs`.
-
-### Example
-
-`examples/taskboard/` — a fictional app (demo web app + Korean/English manual + Korean handover sources).
+- [`app-docs`](skills/app-docs/README.md) — "write a user manual for this app" · "write a handover guide for new developers"
 
 ---
 
-## Repository layout · 저장소 구조
+## 저장소 구조 · Repository layout
 
-```
-.claude-plugin/marketplace.json   마켓플레이스(스킬마다 플러그인 하나) · marketplace (one plugin per skill)
+```text
+.claude-plugin/marketplace.json   마켓플레이스 — 스킬마다 플러그인 하나 · marketplace, one plugin per skill
 skills/<name>/                    스킬 = 플러그인 루트 · skill folder = plugin root
-  SKILL.md · references/ · scripts/ · assets/ · .claude-plugin/plugin.json
-examples/                         예제 원본 · example sources
-tests/                            node:test (단위 + 브라우저 통합) · unit + browser integration
+  SKILL.md · README.md · LICENSE · .claude-plugin/plugin.json
+  references/ · scripts/ · assets/
+shared/                           여러 스킬이 함께 쓰는 파일의 정본 · canonical files shared by several skills
+tests/<name>/ · tests/repo/       스킬별 테스트 · 저장소 구조 검사 · per-skill tests · repository checks
+examples/<name>/                  스킬별 예제 · per-skill examples
 mockups/                          설계 목업 · design mockups
 ```
 
-개발 · Development: `npm test` (Node 22+, Chrome/Edge 있으면 브라우저 테스트도 실행 · browser tests run when Chrome/Edge is present).
+개발 · Development: `npm test` (Node.js 22+; Chrome/Edge 가 있으면 브라우저 통합 테스트도 실행 · browser tests run when Chrome/Edge is present). 스킬 추가 절차 · How to add a skill: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## License · 라이선스
+## 라이선스 · License
 
 [MIT](LICENSE) © 2026 SlnU (slnu21). 상업적 이용 · 수정 · 재배포 자유, 저작권 고지만 유지 · Free for any use, including commercial; keep the copyright notice.
 
-생성된 문서(HTML)에는 런타임 저작권 한 줄이 머리 주석으로 자동으로 들어감. 문서 내용 자체의 저작권은 문서를 만든 사람에게 있음 · Generated HTML carries a one-line runtime notice in its head comment; the document content belongs to its author.
+스킬이 만든 결과물(문서 등)의 저작권은 만든 사람에게 있음. `app-docs` 가 만든 HTML 에는 런타임 고지 한 줄이 머리 주석으로 자동으로 들어감 · What you make with these skills is yours. HTML generated by `app-docs` carries a one-line runtime notice in its head comment.
 
 제3자 구성 요소(markdown-it · js-yaml: MIT, Pretendard: OFL 1.1)는 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) · Third-party components: see the notices file.

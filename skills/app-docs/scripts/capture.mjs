@@ -39,6 +39,7 @@ function parseArgs(argv) {
     else if (v === "--chrome") a.chrome = argv[++i];
     else if (v === "--show") a.show = true;
     else if (v === "--list") a.list = true;
+    else if (v === "--help" || v === "-h") a.help = true;
     else a._.push(v);
   }
   return a;
@@ -217,7 +218,7 @@ export async function captureOne(conn, file, book, log = console.log, opts = {})
 
 export async function main(argv) {
   const a = parseArgs(argv);
-  if (a._.length !== 1) { console.log("사용법: node capture.mjs <원본 폴더> [--only id1,id2] [--lang ko] [--chrome 경로] [--show]"); return 2; }
+  if (a._.length !== 1 || a.help) { console.log("사용법: node capture.mjs <원본 폴더> [--only id1,id2] [--lang ko] [--chrome 경로] [--show] [--list]"); return 2; }
   const bookDir = path.resolve(a._[0]);
   const book = loadBook(bookDir);
   const dirs = [path.join(bookDir, "screens")];

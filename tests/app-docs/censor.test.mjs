@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scan, redact } from "../skills/app-docs/scripts/lib/censor.mjs";
+import { scan, redact } from "../../skills/app-docs/scripts/lib/censor.mjs";
 
 const ids = (fs) => fs.map((f) => f.rule);
 
