@@ -12,6 +12,7 @@
     "check-shared": "node scripts/sync-shared.mjs --check",
     "app-docs:example:capture": "node skills/app-docs/scripts/capture.mjs examples/app-docs/taskboard/app-docs",
     "app-docs:example:build": "node skills/app-docs/scripts/build.mjs examples/app-docs/taskboard/app-docs --out out/taskboard",
+    "app-docs:example:build:gaon": "node skills/app-docs/scripts/build.mjs examples/app-docs/taskboard/app-docs --kind manual --profiles examples/app-docs/profiles --profile gaon --out out/taskboard-gaon",
     "app-docs:example:verify": "node skills/app-docs/scripts/verify.mjs out/taskboard/taskboard-manual.ko.html out/taskboard/taskboard-handover.ko.html"
   }
 }

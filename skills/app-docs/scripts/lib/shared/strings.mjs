@@ -13,7 +13,7 @@ export const STRINGS = {
     callout: { note: "참고", tip: "팁", important: "중요", warn: "주의", danger: "위험" },
     roles: { ui: "화면", logic: "로직", data: "데이터", ops: "운영 작업", ext: "외부", flow: "흐름" },
     offline: "단일 HTML · 오프라인 열람", built: "{date} 빌드", published: "{date} 발행", commit: "원본 커밋 {hash}",
-    censorOk: "민감 정보 검사 통과 · 가림 {n}건", contact: "문의", version: "문서 버전", zoom: "확대", headingLink: "이 제목 링크",
+    censorOk: "민감 정보 검사 통과 · 가림 {n}건", contact: "문의", version: "문서 버전", zoom: "확대", headingLink: "이 제목 링크", by: "수행", customer: "발주", draft: "초안", security: "보안 등급", project: "사업",
     redactedLabel: "가림", where: "나오는 곳"
   },
   en: {
@@ -27,7 +27,7 @@ export const STRINGS = {
     callout: { note: "Note", tip: "Tip", important: "Important", warn: "Warning", danger: "Danger" },
     roles: { ui: "UI", logic: "Logic", data: "Data", ops: "Operations", ext: "External", flow: "flow" },
     offline: "Single HTML · works offline", built: "Built {date}", published: "Published {date}", commit: "Commit {hash}",
-    censorOk: "Sensitive-data check passed · {n} redacted", contact: "Contact", version: "Document version", zoom: "Zoom", headingLink: "Link to this heading",
+    censorOk: "Sensitive-data check passed · {n} redacted", contact: "Contact", version: "Document version", zoom: "Zoom", headingLink: "Link to this heading", by: "By", customer: "For", draft: "Draft", security: "Classification", project: "Project",
     redactedLabel: "redacted", where: "Used in"
   }
 };

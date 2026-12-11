@@ -34,9 +34,9 @@ export function outputName(book, kind, lang) {
   return book.languages.length > 1 ? base.replace(/\.html$/i, `.${lang}.html`) : base;
 }
 
-// opts: { kind, lang, mode: "single"|"split", date, manualInfo }
+// opts: { kind, lang, mode: "single"|"split", date, manualInfo, profile, profilesDir }
 export function buildBook(bookDir, opts) {
-  const book = opts.book || loadBook(bookDir);
+  const book = opts.book || loadBook(bookDir, { profile: opts.profile, profilesDir: opts.profilesDir });
   const { kind, lang } = opts;
   const S = STRINGS[lang] || STRINGS.en;
   const problems = [];
@@ -126,6 +126,14 @@ export function buildBook(bookDir, opts) {
   report.info.push(...fonts.notes.filter((n) => n.startsWith("글꼴: ")));
   report.warnings.push(...fonts.notes.filter((n) => !n.startsWith("글꼴: ")));
   report.warnings.push(...checkContrast(book.theme));
+  // 납품 프로필: 어떤 프로필 · 로고가 들어갔는지 — 다른 고객 로고가 섞이지 않았는지 사람이 확인
+  const prof = book.delivery && book.delivery.profile;
+  if (prof) {
+    report.profile = { id: prof.id, chain: prof.chain, customer: prof.customer && prof.customer.id, vendor: prof.vendor && prof.vendor.id, logos: ctx.logosUsed || [] };
+    report.info.push(`납품 프로필: ${prof.chain.join(" → ")} (보관함 ${book.delivery.profilesDir.dir})`);
+    report.info.push(`들어간 로고: ${(ctx.logosUsed || []).map((l) => `${l.who}(${path.basename(l.file)})`).join(", ") || "없음"}`);
+    for (const r of [prof.customer, prof.vendor]) for (const f of r && r.logo ? new Set([r.logo.light, r.logo.dark]) : []) if (!fs.existsSync(f)) report.warnings.push(`로고 파일 없음: ${f}`);
+  }
   const css = fonts.css + themeVars(book.theme, fonts.families) + runtime.css;
   const notice = [
     `${book.product} — ${kindTitle} · app-docs 로 생성`,

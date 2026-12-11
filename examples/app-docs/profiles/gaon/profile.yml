@@ -1,0 +1,12 @@
+# 납품 프로필 예제 — 고객사(공공). 가상 기관. 우리 회사(dodam) 위에 바꿀 값만 덮음.
+id: gaon
+role: customer
+extends: dodam
+name: { ko: 가온시청, en: Gaon City Hall }
+logo: { light: ./ci.svg, dark: ./ci-dark.svg }
+theme:
+  color: { brand: "#163d7a", brand-soft: "#e6edf8", table-head: "#163d7a", on-table-head: "#ffffff" }
+  dark: { brand: "#8fb0ea", brand-soft: "#1b2a45", table-head: "#1b2a45", on-table-head: "#e6edf8" }
+security: { label: 대외비, color: "#c00000" }
+date: "YYYY. MM. DD."
+number: "GAON-{project}-{phase}-{doc}-{seq:02}"

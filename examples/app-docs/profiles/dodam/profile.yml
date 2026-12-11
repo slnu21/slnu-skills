@@ -1,0 +1,12 @@
+# 납품 프로필 예제 — 우리 회사(수행사) 공통. 가상 회사.
+# 실제로는 보관함(~/.app-docs/profiles/ 또는 APP_DOCS_PROFILES)에 둠. 고객 로고 · 양식은 공개 저장소에 올리지 않음.
+id: dodam
+role: vendor
+name: { ko: 도담소프트 주식회사, en: Dodam Soft Inc. }
+short: { ko: 도담소프트(주), en: Dodam Soft }
+logo: { light: ./logo.svg, dark: ./logo-dark.svg }
+theme:
+  color: { brand: "#1f6f78", brand-soft: "#e3f1f2", table-head: "#1f6f78", on-table-head: "#ffffff" }
+  dark: { brand: "#6cc6cf", brand-soft: "#173336", table-head: "#173336", on-table-head: "#e7eaee" }
+date: "YYYY.MM.DD"
+number: "DD-{year}-{seq:03}-{phase}-{doc}"
