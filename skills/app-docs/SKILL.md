@@ -5,9 +5,12 @@ description: >-
   (page tree on the left, on-this-page TOC on the right, numbered screenshot callouts, glossary tooltips, diagrams, search).
   Markdown is the source; bundled Node scripts capture real screens with sample data, build, and verify. Two modes that
   also run alone: "manual" (end users + operators, customer-facing, can ship inside the app) and "handover" (developers:
-  structure, recent changes, pitfalls — with mandatory secret redaction). Use when asked to write, update or regenerate
-  a user guide, manual, help docs, operator guide, onboarding/handover docs, or "사용 설명서 · 매뉴얼 · 운영 매뉴얼 ·
-  인수인계 문서 · 개발 문서 만들어줘".
+  structure, recent changes, pitfalls — with mandatory secret redaction). A third mode, "design", writes a product design
+  document set before or during development in SI deliverable order (requirements → functions → screens → data →
+  interfaces → architecture → detailed design → visual design with HTML mockups), with ID rules, traceability, decision
+  records and an independent multi-reviewer pass. Use when asked to write, update or regenerate a user guide, manual,
+  help docs, operator guide, onboarding/handover docs, or design docs / specifications, or "사용 설명서 · 매뉴얼 ·
+  운영 매뉴얼 · 인수인계 문서 · 개발 문서 · 설계 문서 · 요구사항 정의서 · 기능 정의서 · 화면 정의서 · 산출물 만들어줘".
 ---
 
 # app-docs — 앱 설명서 · 인수인계 웹북
@@ -18,6 +21,7 @@ Two documents from one toolchain:
 |---|---|---|---|
 | `manual` | end users **and** operators (people who run the app) | how to use and operate the app, screen by screen | customer-facing single HTML; may be served inside the app or a small webview viewer |
 | `handover` | developers, including newcomers | code structure, data flow, recent major changes, where to be careful | internal single HTML |
+| `design` | product owner + the developers who will build it | requirements → functions → screens → data → interfaces → architecture → detailed design → visual design, decided with the user | internal single HTML (built as `handover`, in its own folder, e.g. `docs/design/`) + HTML mockups |
 
 They share one glossary, one style, one builder. The handover may link **to** the manual; the manual **never** links to the handover.
 
@@ -32,6 +36,7 @@ Always read `references/writing-style.md` (style rules are the most common failu
 | Writing any source file | `references/source-format.md` — folder layout, book.yml, markdown dialect, glossary, screens, theme tokens |
 | Manual mode | `references/manual-guide.md` |
 | Handover mode | `references/handover-guide.md` |
+| Design mode | `references/design-guide.md` — it has its own workflow (interview → outline → definitions → mockups → detailed design → independent review → confirm); steps 1–3 below do not apply |
 | Before capturing screens | `references/capture-guide.md` |
 | Before drawing a diagram | `references/diagram-guide.md` |
 | Before delivering | `references/qa-checklist.md` |
@@ -46,6 +51,7 @@ Keep `<book>/.progress.md` updated after every step (done items, decisions, what
 **0. Set up.** Confirm with the user: which mode(s); language(s) — **ask ko / en / both**; where the source lives (default `docs/app-docs/` in the app repo) and where outputs go (default `<book>/dist/`). Scaffold:
 ```
 node ${CLAUDE_SKILL_DIR}/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds manual,handover --langs ko [--no-ops]
+node ${CLAUDE_SKILL_DIR}/scripts/init.mjs docs/design --product "<App>" --kinds design --langs ko    # design mode: own folder, build with --kind handover
 ```
 (`--no-ops` for apps with no operator role — no server, accounts or admin screens; see `manual-guide.md` §2.)
 
@@ -96,7 +102,7 @@ Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open 
 
 | Script | Purpose |
 |---|---|
-| `init.mjs <book> --product X [--kinds] [--langs] [--force]` | scaffold a source folder |
+| `init.mjs <book> --product X [--kinds manual,handover \| design] [--langs] [--force]` | scaffold a source folder (`design` = design-document parts and starter pages) |
 | `capture.mjs <book> [--only ids] [--lang] [--list] [--show] [--chrome path]` | capture screens defined in `screens/*.yml` |
 | `build.mjs <book> [--kind] [--lang] [--out dir] [--split] [--date] [--strict] [--allow-id-removal] [--json]` | build single-file HTML (+ `help-map.json`); `--split` = html + assets folder for strict CSP hosts |
 | `verify.mjs <html…> [--widths 1920,1280,1024,800,390] [--shots dir] [--json]` | open in a real browser, check every page at several widths |
