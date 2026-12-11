@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 전달용 내보내기 — 지금은 PDF. 같은 원본 · 같은 납품 프로필로 표지 · 결재 · 개정 이력 · 목차 · 머리말/꼬리말이 든 A4 문서.
-//   node export.mjs <원본 폴더> [--format pdf] [--kind manual|handover] [--lang ko|en] [--doc <산출물 코드>|all]
+// 전달용 내보내기 — PDF · XLSX. 같은 원본 · 같은 납품 프로필로 표지 · 결재 · 개정 이력 · 목차 · 머리말/꼬리말이 든 A4 문서.
+//   node export.mjs <원본 폴더> [--format pdf|xlsx|pdf,xlsx] [--kind manual|handover] [--lang ko|en] [--doc <산출물 코드>|all]
 //                   [--profile <이름>|none] [--profiles <보관함>] [--out <폴더>] [--date YYYY-MM-DD] [--keep-html] [--chrome <경로>] [--json]
 // book.yml delivery.deliverables 가 있으면 산출물마다 파일 하나(그 파트만), 없으면 책 전체가 파일 하나.
 // 끝 코드: 0 성공 · 1 오류 · 2 사용법 오류
@@ -9,10 +9,39 @@ import os from "node:os";
 import path from "node:path";
 import { loadBook, BuildError, loc } from "./lib/config.mjs";
 import { prepareBook, finishReport, outputName } from "./lib/build-book.mjs";
-import { printDocument, pdfDestPages } from "./lib/print.mjs";
+import { printDocument, pdfDestPages, resolvePrint } from "./lib/print.mjs";
+import { bookWorkbook } from "./lib/xlsx-book.mjs";
+import { writeXlsx } from "./lib/xlsx.mjs";
+import { readImage, dataUri } from "./lib/images.mjs";
 import { launch, openPage, fileUrl, findBrowser } from "./lib/cdp.mjs";
 
-const USAGE = `사용법: node export.mjs <원본 폴더> [--format pdf] [--kind manual|handover] [--lang ko|en] [--doc 코드|all]
+export const FORMATS = ["pdf", "xlsx"];
+
+// 로고 → PNG(엑셀 · 문서 파일용). SVG 등은 브라우저로 3배 크기 그림, 배경 투명
+export async function logoPng(conn, file) {
+  const img = readImage(file);
+  if (img.ext === ".png" && img.size) return { png: img.buf, w: img.size.w, h: img.size.h };
+  const page = await openPage(conn, { width: 900, height: 400, scale: 3 });
+  try {
+    await page.send("Emulation.setDefaultBackgroundColorOverride", { color: { r: 0, g: 0, b: 0, a: 0 } });
+    await page.goto("about:blank");
+    await page.eval(`(() => { document.body.style.margin = "0"; const i = new Image(); i.id = "l"; i.style.cssText = "height:120px;display:block"; i.src = ${JSON.stringify(dataUri(img))}; document.body.appendChild(i); return i.decode().then(() => true); })()`);
+    const [x, y, w, h] = (await page.rects(["#l"]))[0];
+    const png = await page.screenshot({ clip: { x, y, width: w, height: h } });
+    return { png, w: Math.round(w * 3), h: Math.round(h * 3) };
+  } finally { await conn.send("Target.closeTarget", { targetId: page.targetId }).catch(() => {}); }
+}
+
+async function profileLogos(conn, prof) {
+  const out = {};
+  for (const who of ["customer", "vendor"]) {
+    const w = prof && prof[who];
+    if (w && w.logo && fs.existsSync(w.logo.light)) out[who] = await logoPng(conn, w.logo.light);
+  }
+  return out;
+}
+
+const USAGE = `사용법: node export.mjs <원본 폴더> [--format pdf|xlsx|pdf,xlsx] [--kind manual|handover] [--lang ko|en] [--doc 코드|all]
                        [--profile 이름|none] [--profiles 보관함] [--out 폴더] [--date YYYY-MM-DD] [--keep-html] [--chrome 경로] [--json]`;
 
 export function parseArgs(argv) {
@@ -84,7 +113,9 @@ export async function exportPdf(conn, prep, { deliverable = null, tmpDir }) {
 export async function main(argv, out = console.log, err = console.error) {
   const a = parseArgs(argv);
   if (a.help || a._.length !== 1) { out(USAGE); return a.help ? 0 : 2; }
-  if (a.format !== "pdf") { err(`지원하지 않는 형식: ${a.format} — 지금은 pdf 만(XLSX · DOCX · HWPX 는 다음 단계)`); return 2; }
+  const formats = String(a.format).split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const bad = formats.filter((f) => !FORMATS.includes(f));
+  if (!formats.length || bad.length) { err(`지원하지 않는 형식: ${bad.join(", ") || a.format} — ${FORMATS.join(" · ")} (DOCX · HWPX 는 다음 단계)`); return 2; }
   const bookDir = path.resolve(a._[0]);
   let book;
   try { book = loadBook(bookDir, { profile: a.profile, profilesDir: a.profiles }); }
@@ -112,22 +143,37 @@ export async function main(argv, out = console.log, err = console.error) {
       }
       const dvs = deliverablesFor(book, kind, a.doc);
       if (!dvs.length) { err(`산출물 「${a.doc}」 없음 (${kind})`); failed = true; continue; }
+      const prof = book.delivery.profile;
+      const logos = formats.includes("xlsx") ? await profileLogos(conn, prof) : {};
       for (const dv of dvs) {
-        const r = await exportPdf(conn, prep, { deliverable: dv, tmpDir });
-        const base = dv ? safeFileName([r.set.vars.docNo, loc(dv.title, lang) || dv.doc].filter(Boolean).join("_")) + (book.languages.length > 1 ? `.${lang}` : "")
+        const docNo = resolvePrint(prep, { deliverable: dv }).vars.docNo;
+        const base = dv ? safeFileName([docNo, loc(dv.title, lang) || dv.doc].filter(Boolean).join("_")) + (book.languages.length > 1 ? `.${lang}` : "")
           : outputName(book, kind, lang).replace(/\.html$/i, "");
         fs.mkdirSync(outDir, { recursive: true });
-        const file = path.join(outDir, base + ".pdf");
-        fs.writeFileSync(file, r.pdf);
-        if (a.keepHtml) fs.writeFileSync(path.join(outDir, base + ".print.html"), r.html);
-        const prof = book.delivery.profile;
-        const res = { kind, lang, doc: dv ? dv.doc : null, file, pages: r.pages, bytes: r.pdf.length, profile: prof ? prof.chain : null, logos: r.logosUsed.map((l) => `${l.who}(${path.basename(l.file)})`), warnings: r.warnings, console: r.logs };
-        results.push(res);
-        if (!a.json) {
-          out(`\n✔ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} → ${path.relative(process.cwd(), file)}  · ${r.pages}쪽(표지 포함) · ${Math.round(r.pdf.length / 1024)} KB`);
-          if (prof) out(`  납품 프로필: ${prof.chain.join(" → ")} · 들어간 로고: ${res.logos.join(", ") || "없음"}`);
-          for (const w of r.warnings) out("  경고 · " + w);
-          for (const l of r.logs) out("  콘솔 · " + l);
+        for (const fmt of formats) {
+          let res;
+          if (fmt === "pdf") {
+            const r = await exportPdf(conn, prep, { deliverable: dv, tmpDir });
+            const file = path.join(outDir, base + ".pdf");
+            fs.writeFileSync(file, r.pdf);
+            if (a.keepHtml) fs.writeFileSync(path.join(outDir, base + ".print.html"), r.html);
+            res = { format: fmt, kind, lang, doc: dv ? dv.doc : null, file, pages: r.pages, bytes: r.pdf.length, profile: prof ? prof.chain : null, logos: r.logosUsed.map((l) => `${l.who}(${path.basename(l.file)})`), warnings: r.warnings, console: r.logs };
+            if (!a.json) out(`\n✔ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} PDF → ${path.relative(process.cwd(), file)}  · ${r.pages}쪽(표지 포함) · ${Math.round(r.pdf.length / 1024)} KB`);
+          } else {
+            const { wb, report: xr } = bookWorkbook(prep, { deliverable: dv, logos });
+            const buf = writeXlsx(wb);
+            const file = path.join(outDir, base + ".xlsx");
+            fs.writeFileSync(file, buf);
+            const used = Object.keys(logos).map((who) => `${prof[who].id}(${path.basename(prof[who].logo.light)})`);
+            res = { format: fmt, kind, lang, doc: dv ? dv.doc : null, file, sheets: wb.sheets.map((s) => s.name), bytes: buf.length, profile: prof ? prof.chain : null, logos: used, warnings: [...xr.warnings, ...(xr.skipped.length ? [`표 없는 페이지 ${xr.skipped.length}개는 시트로 만들지 않음: ${xr.skipped.join(", ")}`] : [])], console: [] };
+            if (!a.json) out(`\n✔ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} XLSX → ${path.relative(process.cwd(), file)}  · 시트 ${wb.sheets.length}개(${wb.sheets.map((s) => s.name).join(" · ")}) · ${Math.round(buf.length / 1024)} KB`);
+          }
+          results.push(res);
+          if (!a.json) {
+            if (prof) out(`  납품 프로필: ${prof.chain.join(" → ")} · 들어간 로고: ${res.logos.join(", ") || "없음"}`);
+            for (const w of res.warnings) out("  " + (/^표 없는 페이지/.test(w) ? "안내" : "경고") + " · " + w);
+            for (const l of res.console) out("  콘솔 · " + l);
+          }
         }
       }
     }

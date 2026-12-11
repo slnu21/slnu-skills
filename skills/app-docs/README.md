@@ -18,7 +18,7 @@ Agent skill that writes an app's **user/operator manual**, **developer handover*
 - **인수인계는 검열 필수.** 비밀 값 자동 가림 · 건수 표시, 내부 주소 확인 목록.
 - **디자인 토큰 · 글꼴 덮어쓰기.** 기본 → 조직 테마 → 책 설정 3층. 글꼴은 Pretendard 기본(쓴 글자 조각만 내장).
 - **납품 프로필(고객 양식).** 우리 회사 하나 + 고객사 여럿의 로고 · 색 · 글꼴 · 보안 표시를 보관함에 등록해 두고 책마다 골라 씀. 같은 원본을 고객별로 바꿔 끼워 빌드(`--profile`). 고객 자산은 보관함(개인 · 팀 공유 폴더)에만.
-- **납품용 PDF.** 표지 · 문서 정보 · 결재란 · 개정 이력 · 쪽 번호가 든 목차 · 머리말/꼬리말(고객 CI · 보안 표시) · 문서번호 · 초안 워터마크가 든 A4 문서. 요구사항 정의서 · 테이블 정의서처럼 산출물마다 파일 하나(`export.mjs`).
+- **납품용 PDF.** 표지 · 문서 정보 · 결재란 · 개정 이력 · 쪽 번호가 든 목차 · 머리말/꼬리말(고객 CI · 보안 표시) · 문서번호 · 초안 워터마크가 든 A4 문서. 요구사항 정의서 · 테이블 정의서처럼 산출물마다 파일 하나(`export.mjs`). 표 중심 산출물은 **XLSX** 로도 — 표지 · 결재 시트, 페이지마다 시트, 같은 머리 행 표는 「구분」 열로 합쳐 거르기 · 정렬이 한 번에.
 - **설계 문서 모드(design).** 개발 전 · 개발 중 제품의 설계를 SI 산출물 순서(요구사항 → 기능 → 화면 → 데이터 → 인터페이스 → 아키텍처 → 상세 설계 → 화면 디자인)로. ID 규칙 · 추적표 · 결정 기록 · HTML 목업 · 관점별 독립 검토까지 절차로 안내.
 - **한국어 · 영어.** 시작할 때 언어를 확인함. 한국어는 명사 종결형 문체.
 
@@ -57,7 +57,7 @@ Agent skill that writes an app's **user/operator manual**, **developer handover*
 | `scripts/capture.mjs <원본 폴더>` | `screens/*.yml` 대로 화면 캡처 · 번호 영역 기록 |
 | `scripts/build.mjs <원본 폴더> [--kind manual\|handover] [--lang ko\|en] [--split] [--profile 이름]` | 단일 HTML 빌드 · 링크 · 용어 · 검열 검사 |
 | `scripts/profile.mjs list \| show \| new \| check` | 납품 프로필 보관함 관리(`~/.app-docs/profiles` 또는 `APP_DOCS_PROFILES`) |
-| `scripts/export.mjs <원본 폴더> [--doc 코드] [--profile 이름]` | 납품용 PDF(산출물마다 파일 하나) |
+| `scripts/export.mjs <원본 폴더> [--format pdf\|xlsx\|pdf,xlsx] [--doc 코드] [--profile 이름]` | 납품용 PDF · XLSX(산출물마다 파일 하나) |
 | `scripts/verify.mjs <결과.html> [--theme dark]` | 여러 화면 폭에서 배치 점검 · 사진 |
 
 모든 스크립트는 `--help` 로 옵션을 보여 줌. 원본 문법과 작성 규칙: [SKILL.md](SKILL.md) · [references/](references/).
@@ -71,7 +71,7 @@ npm run app-docs:example:capture
 npm run app-docs:example:build
 npm run app-docs:example:verify
 npm run app-docs:example:build:gaon   # 예제 납품 프로필 적용 — 가상 고객 가온시청 · 가상 수행사 도담소프트(examples/app-docs/profiles/)
-npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examples/app-docs/gaon-reservation/) → 산출물별 PDF 3개
+npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examples/app-docs/gaon-reservation/) → 산출물별 PDF · XLSX 3개씩
 ```
 
 ---
@@ -87,7 +87,7 @@ npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examp
 - **Handover is redacted.** Secrets are masked and counted; internal addresses are listed for review.
 - **Overridable design tokens and fonts** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
 - **Delivery profiles (customer templates).** Register your company once and each customer's logo, colours, fonts and security marking in a profile registry, then pick one per book — or swap at build time (`--profile`) to brand the same sources for another customer. Customer assets stay in the registry (personal or team-shared folder).
-- **Deliverable PDFs.** A4 documents with cover, document information, approval table, revision history, table of contents with page numbers, header/footer (customer logo, security marking), document numbers and a draft watermark — one file per deliverable such as a requirements specification (`export.mjs`).
+- **Deliverable PDFs.** A4 documents with cover, document information, approval table, revision history, table of contents with page numbers, header/footer (customer logo, security marking), document numbers and a draft watermark — one file per deliverable such as a requirements specification (`export.mjs`). Table-centric deliverables also export as **XLSX**: cover and approval sheet, one sheet per page, tables with the same header merged under a group column for one-step filtering.
 - **Design mode (`design`).** A product design document, before or during development, in SI deliverable order (requirements → functions → screens → data → interfaces → architecture → detailed design → visual design), guided step by step: ID rules, traceability, decision records, HTML mockups and an independent multi-reviewer pass.
 - **Korean and English.** The skill asks which language at the start.
 
@@ -126,7 +126,7 @@ The skill investigates the app and stops for your approval **three times**: ① 
 | `scripts/capture.mjs <source dir>` | capture screens from `screens/*.yml`, record numbered regions |
 | `scripts/build.mjs <source dir> [--kind manual\|handover] [--lang ko\|en] [--split] [--profile id]` | build one HTML file; check links, terms, secrets |
 | `scripts/profile.mjs list \| show \| new \| check` | manage the delivery-profile registry (`~/.app-docs/profiles` or `APP_DOCS_PROFILES`) |
-| `scripts/export.mjs <source dir> [--doc code] [--profile id]` | deliverable PDFs (one file per deliverable) |
+| `scripts/export.mjs <source dir> [--format pdf\|xlsx\|pdf,xlsx] [--doc code] [--profile id]` | deliverable PDF / XLSX (one file per deliverable) |
 | `scripts/verify.mjs <book.html> [--theme dark]` | check layout at several widths, take screenshots |
 
 Every script prints its options with `--help`. Source syntax and writing rules: [SKILL.md](SKILL.md) · [references/](references/) (Korean).
