@@ -14,7 +14,7 @@ import { slugOfName } from "./source.mjs";
 export const COVER_LAYOUTS = ["band", "classic", "stripe", "minimal"];
 export const FRONT_ITEMS = ["doc-info", "approval", "revisions", "toc"];
 
-const L = {
+export const L = {
   ko: { docInfo: "문서 정보", approval: "결재", revisions: "개정 이력", toc: "목차", doc: "문서명", docNo: "문서번호", version: "버전", project: "사업명", customer: "발주기관", vendor: "수행사", security: "보안 등급", date: "작성일", status: "상태",
     role: "구분", org: "소속", name: "성명", sign: "서명", day: "일자", author: "작성", reviewer: "검토", approver: "승인",
     rv: { version: "버전", date: "일자", change: "개정 내용", reason: "개정 사유", author: "작성자", approver: "승인자" }, term: "용어", def: "뜻", submit: "제출", draft: "초안", final: "확정" },
@@ -219,7 +219,7 @@ ${ven && cust ? `<div class="c-by"><small class="lbl">${e(LB.submit)}</small>${i
 }
 
 // ── 앞쪽 고정 지면 ──
-function personOf(p, fallbackOrg) {
+export function personOf(p, fallbackOrg) {
   if (!p) return { name: "", org: fallbackOrg || "" };
   if (typeof p === "string") return { name: p, org: fallbackOrg || "" };
   return { name: p.name || "", org: p.org || fallbackOrg || "" };
@@ -265,11 +265,28 @@ function frontHtml(set, toc, pageNums) {
 }
 
 // ── 본문 ──
+// 산출물의 parts(파트 폴더 이름 또는 id)로 거름. 없으면 전부
+export function selectParts(tree, parts) {
+  const want = parts ? new Set(parts.map((x) => slugOfName(String(x)))) : null;
+  return tree.parts.filter((p) => !want || want.has(p.id) || want.has(slugOfName(p.id)));
+}
+
+// 파트 › 항목 › (섹션 자식) 순서로 [{ page, no, depth, part, partNo }] — 장 번호 1. · 1.1 · 1.1.1
+export function numberedPages(parts, numbering = true) {
+  const out = [];
+  parts.forEach((part, i) => part.items.forEach((it, j) => {
+    const no = numbering ? `${i + 1}.${j + 1}` : "";
+    const p = it.section ? it.section : it;
+    out.push({ page: p, no, depth: 2, part, partNo: i + 1 });
+    if (it.section) it.pages.forEach((c, k) => out.push({ page: c, no: numbering ? `${no}.${k + 1}` : "", depth: 3, part, partNo: i + 1 }));
+  }));
+  return out;
+}
+
 function bodyHtml(prep, set) {
   const { tree, rendered, terms, glossaryPage, lang } = prep;
   const LB = set.LB;
-  const want = set.parts ? new Set(set.parts.map((x) => slugOfName(String(x)))) : null;
-  const parts = tree.parts.filter((p) => !want || want.has(p.id) || want.has(slugOfName(p.id)));
+  const parts = selectParts(tree, set.parts);
   const toc = [], out = [];
   const pageHtml = (p, no, depth) => {
     let body;
