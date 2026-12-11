@@ -10,3 +10,13 @@ theme:
 security: { label: 대외비, color: "#c00000" }
 date: "YYYY. MM. DD."
 number: "GAON-{project}-{phase}-{doc}-{seq:02}"
+# 인쇄판(PDF) 양식
+page: { size: A4, margin: [22, 20, 18, 20] }        # mm — 위 · 오른쪽 · 아래 · 왼쪽
+cover: { layout: band, accent: "#c8a24a", date: "YYYY. MM." }
+front:
+  - doc-info
+  - approval: { fields: [org, name, sign, day] }
+  - revisions
+  - toc
+header: { left: "@customer {project}", center: "{security}", right: "{doc} v{version}" }
+footer: { left: "{customer}", center: "- {page} -", right: "{vendor}" }

@@ -36,6 +36,62 @@ export function outputName(book, kind, lang) {
 
 // opts: { kind, lang, mode: "single"|"split", date, manualInfo, profile, profilesDir }
 export function buildBook(bookDir, opts) {
+  const prep = prepareBook(bookDir, opts);
+  const { book, kind, lang, S, tree, ctx, rendered, assets, report, problems } = prep;
+  const { bodyHtml, data, kindTitle } = assemble(ctx, rendered);
+  const runtime = runtimeParts();
+  const fonts = buildFonts(book.theme, bodyHtml + JSON.stringify(data), assets);
+  report.info.push(...fonts.notes.filter((n) => n.startsWith("글꼴: ")));
+  report.warnings.push(...fonts.notes.filter((n) => !n.startsWith("글꼴: ")));
+  report.warnings.push(...checkContrast(book.theme));
+  // 납품 프로필: 어떤 프로필 · 로고가 들어갔는지 — 다른 고객 로고가 섞이지 않았는지 사람이 확인
+  reportProfile(book, ctx, report);
+  const css = fonts.css + themeVars(book.theme, fonts.families) + runtime.css;
+  const notice = noticeOf(book, kindTitle);
+  const split = opts.mode === "split";
+  const html = htmlDocument({ lang, kind, title: `${book.product} ${kindTitle}`, css, runtimeJs: runtime.js, data, bodyHtml, notice, split });
+  if (split) {
+    assets.files.set("book.css", Buffer.from(`/*\n${notice}\n*/\n` + css));
+    assets.files.set("book.js", Buffer.from(`/* ${RUNTIME_NOTICE} */\n` + runtime.js));
+  }
+
+  // 도움말 연결 표 (설명서): 페이지 id · 제목 id — 앱 도움말 버튼과의 약속
+  const helpMap = kind === "manual" ? {
+    product: book.product, version: book.version || null, lang, file: outputName(book, kind, lang),
+    pages: tree.order.map((id) => ({ id, title: tree.pages.get(id).title, url: `#/${id}`, headings: rendered.get(id).headings.filter((h) => h.level <= 3).map((h) => h.sid) }))
+  } : null;
+
+  finishReport(report, problems);
+  report.bytes = Buffer.byteLength(html) + [...assets.files.values()].reduce((s, b) => s + b.length, 0);
+  const headingIndex = new Map([...rendered].map(([id, r]) => [id, new Set(r.headings.map((h) => h.sid))]));
+  void S;
+  return { html, helpMap, assets, report, headingIndex, book };
+}
+
+export function noticeOf(book, kindTitle) {
+  return [
+    `${book.product} — ${kindTitle} · app-docs 로 생성`,
+    RUNTIME_NOTICE,
+    `Pretendard: Copyright (c) 2021 Kil Hyung-jin, SIL Open Font License 1.1 (https://github.com/orioncactus/pretendard)`
+  ].join("\n");
+}
+
+export function reportProfile(book, ctx, report) {
+  const prof = book.delivery && book.delivery.profile;
+  if (!prof) return;
+  report.profile = { id: prof.id, chain: prof.chain, customer: prof.customer && prof.customer.id, vendor: prof.vendor && prof.vendor.id, logos: ctx.logosUsed || [] };
+  report.info.push(`납품 프로필: ${prof.chain.join(" → ")} (보관함 ${book.delivery.profilesDir.dir})`);
+  report.info.push(`들어간 로고: ${(ctx.logosUsed || []).map((l) => `${l.who}(${path.basename(l.file)})`).join(", ") || "없음"}`);
+  for (const r of [prof.customer, prof.vendor]) for (const f of r && r.logo ? new Set([r.logo.light, r.logo.dark]) : []) if (!fs.existsSync(f)) report.warnings.push(`로고 파일 없음: ${f}`);
+}
+
+export function finishReport(report, problems) {
+  report.errors = problems.filter((p) => p.level === "error").map((p) => `${p.where} ${p.msg}`);
+  report.warnings.push(...problems.filter((p) => p.level === "warn").map((p) => `${p.where} ${p.msg}`));
+}
+
+// 원본 읽기 · 검열 · 렌더 · 링크 검사까지 — 웹북(buildBook)과 인쇄판(PDF 내보내기)이 함께 씀
+export function prepareBook(bookDir, opts) {
   const book = opts.book || loadBook(bookDir, { profile: opts.profile, profilesDir: opts.profilesDir });
   const { kind, lang } = opts;
   const S = STRINGS[lang] || STRINGS.en;
@@ -120,46 +176,10 @@ export function buildBook(bookDir, opts) {
     ctx.commit = opts.commit !== undefined ? opts.commit : gitCommit(repo);
   }
 
-  const { bodyHtml, data, kindTitle } = assemble(ctx, rendered);
-  const runtime = runtimeParts();
-  const fonts = buildFonts(book.theme, bodyHtml + JSON.stringify(data), assets);
-  report.info.push(...fonts.notes.filter((n) => n.startsWith("글꼴: ")));
-  report.warnings.push(...fonts.notes.filter((n) => !n.startsWith("글꼴: ")));
-  report.warnings.push(...checkContrast(book.theme));
-  // 납품 프로필: 어떤 프로필 · 로고가 들어갔는지 — 다른 고객 로고가 섞이지 않았는지 사람이 확인
-  const prof = book.delivery && book.delivery.profile;
-  if (prof) {
-    report.profile = { id: prof.id, chain: prof.chain, customer: prof.customer && prof.customer.id, vendor: prof.vendor && prof.vendor.id, logos: ctx.logosUsed || [] };
-    report.info.push(`납품 프로필: ${prof.chain.join(" → ")} (보관함 ${book.delivery.profilesDir.dir})`);
-    report.info.push(`들어간 로고: ${(ctx.logosUsed || []).map((l) => `${l.who}(${path.basename(l.file)})`).join(", ") || "없음"}`);
-    for (const r of [prof.customer, prof.vendor]) for (const f of r && r.logo ? new Set([r.logo.light, r.logo.dark]) : []) if (!fs.existsSync(f)) report.warnings.push(`로고 파일 없음: ${f}`);
-  }
-  const css = fonts.css + themeVars(book.theme, fonts.families) + runtime.css;
-  const notice = [
-    `${book.product} — ${kindTitle} · app-docs 로 생성`,
-    RUNTIME_NOTICE,
-    `Pretendard: Copyright (c) 2021 Kil Hyung-jin, SIL Open Font License 1.1 (https://github.com/orioncactus/pretendard)`
-  ].join("\n");
-  const split = opts.mode === "split";
-  const html = htmlDocument({ lang, kind, title: `${book.product} ${kindTitle}`, css, runtimeJs: runtime.js, data, bodyHtml, notice, split });
-  if (split) {
-    assets.files.set("book.css", Buffer.from(`/*\n${notice}\n*/\n` + css));
-    assets.files.set("book.js", Buffer.from(`/* ${RUNTIME_NOTICE} */\n` + runtime.js));
-  }
-
-  // 도움말 연결 표 (설명서): 페이지 id · 제목 id — 앱 도움말 버튼과의 약속
-  const helpMap = kind === "manual" ? {
-    product: book.product, version: book.version || null, lang, file: outputName(book, kind, lang),
-    pages: tree.order.map((id) => ({ id, title: tree.pages.get(id).title, url: `#/${id}`, headings: rendered.get(id).headings.filter((h) => h.level <= 3).map((h) => h.sid) }))
-  } : null;
-
-  report.errors = problems.filter((p) => p.level === "error").map((p) => `${p.where} ${p.msg}`);
-  report.warnings.push(...problems.filter((p) => p.level === "warn").map((p) => `${p.where} ${p.msg}`));
   report.redacted = redacted;
-  report.bytes = Buffer.byteLength(html) + [...assets.files.values()].reduce((s, b) => s + b.length, 0);
   report.pages = tree.order.length;
-  const headingIndex = new Map([...rendered].map(([id, r]) => [id, new Set(r.headings.map((h) => h.sid))]));
-  return { html, helpMap, assets, report, headingIndex, book };
+  ctx.date = date;
+  return { book, kind, lang, S, tree, terms, ctx, rendered, assets, report, problems, glossaryPage };
 }
 
 // help-map 비교: 예전에 있던 id 가 사라졌는지

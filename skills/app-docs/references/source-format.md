@@ -62,7 +62,8 @@ delivery:                         # (선택) 납품 프로필 — delivery-profi
   profile: gaon                   # 보관함의 프로필 이름. 빌드 때 --profile 로 바꿔 끼움, none 이면 없이
   profiles_dir: ../../profiles    # (선택) 보관함 위치(이 파일 기준). 없으면 APP_DOCS_PROFILES → ~/.app-docs/profiles
   project: { name: 가온시 통합 예약 시스템 구축 사업, code: RSV }   # 표지 아래 「사업」
-  status: draft                   # draft 면 상단에 「초안」
+  status: draft                   # draft 면 상단에 「초안」 · PDF 워터마크
+  # PDF 내보내기용(phase · people · revisions · deliverables) — delivery-profile.md 6장
 ```
 
 ## 3. 페이지 md
@@ -162,7 +163,7 @@ regions:                          # 번호 순서 = 본문 영역 설명 순서
 
 ## 7. 테마 — 디자인 토큰 · 글꼴 덮어쓰기
 
-병합: **기본**(`assets/theme/default.yml`) → **납품 프로필**(우리 회사 → 고객, `delivery.profile` 이 있을 때 — `delivery-profile.md`) → **조직 테마**(`theme.extends` — 여러 단계 가능) → **book.yml 의 theme**. 뒤가 이김. 바꿀 토큰만 적음.
+병합: **기본**(`assets/theme/default.yml`) → **조직 테마**(`theme.extends` — 여러 단계 가능) → **납품 프로필**(우리 회사 → 고객, `delivery.profile` 이 있을 때 — `delivery-profile.md`) → **book.yml 의 theme 에 직접 적은 값**. 뒤가 이김. 바꿀 토큰만 적음.
 
 ```yaml
 # org-theme.yml (회사 · 브랜드 공통)

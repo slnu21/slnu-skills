@@ -2,7 +2,10 @@
 
 목적: 한 회사가 여러 고객사에 문서를 납품할 때, **우리 회사 양식 하나 + 고객사 양식 여럿**을 보관함에 등록해 두고 책마다 골라 씀. 프로필만 바꿔 끼우면 결과물의 색 · 글꼴 · 로고(고객 CI · 수행사) · 보안 표시가 함께 바뀜. 원본 md 는 그대로.
 
-지금 반영되는 곳: **웹북(HTML)** — 상단 왼쪽 로고, 오른쪽 보안 표시 · 초안 · 「수행 [우리 회사 로고]」, 표지 아래 사업 · 발주 · 수행 · 보안 등급 줄, 디자인 토큰(표 머리 색 포함). PDF · XLSX · DOCX · HWPX 내보내기는 같은 프로필을 읽도록 이어서 추가될 예정 — 그쪽 값(`number` · `date` · `page` · `cover` · `front` · `header` · `footer` · `template`)은 지금 적어 둬도 됨(보관만 됨).
+반영되는 곳:
+- **웹북(HTML)** — 상단 왼쪽 로고, 오른쪽 보안 표시 · 초안 · 「수행 [우리 회사 로고]」, 표지 아래 사업 · 발주 · 수행 · 보안 등급 줄, 디자인 토큰(표 머리 색 포함).
+- **PDF(`export.mjs`)** — 표지 · 문서 정보 · 결재 · 개정 이력 · 목차(쪽 번호) · 머리말/꼬리말 · 문서번호 · 초안 워터마크, 산출물(파트 묶음)마다 파일 하나. 6장.
+- XLSX · DOCX · HWPX 는 같은 프로필을 읽도록 이어서 추가될 예정(`template` 값은 지금 적어 둬도 됨 — 보관만 됨).
 
 ## 1. 보관함
 
@@ -23,7 +26,7 @@
 
 ## 2. profile.yml
 
-바꿀 값만 적음. 고객 프로필은 `extends` 로 우리 회사 프로필 위에 덮음 → 병합 순서(뒤가 이김): **기본 테마 → 우리 회사 → 고객 → book.yml 의 theme**.
+바꿀 값만 적음. 고객 프로필은 `extends` 로 우리 회사 프로필 위에 덮음 → 병합 순서(뒤가 이김): **기본 테마 → 조직 테마(book.yml theme.extends) → 우리 회사 → 고객 → book.yml theme 에 직접 적은 값**. 고객 색이 조직 테마를 이김.
 
 ```yaml
 id: gaon                        # 폴더 이름과 같아야 함(영문 소문자 · 숫자 · -)
@@ -85,3 +88,59 @@ node ${CLAUDE_SKILL_DIR}/scripts/profile.mjs check gaon                         
 ```
 
 예제 보관함(가상 회사 · 기관): 저장소의 `examples/app-docs/profiles/`(dodam = 우리 회사, gaon = 공공 고객).
+
+## 6. PDF 내보내기 — 납품 양식 문서
+
+같은 원본 · 같은 프로필로 인쇄용 A4 문서를 만듦. Chrome/Edge 로 인쇄(설치 없음). 순서: **표지 → 앞쪽 고정 지면 → 본문(파트마다 새 쪽, 장 번호 1. · 1.1 · 1.1.1)**. 표지는 쪽 번호를 세지 않음(다음 쪽이 1).
+
+```
+node ${CLAUDE_SKILL_DIR}/scripts/export.mjs <book>                         # 책(또는 산출물)마다 PDF → <book>/dist/
+node ${CLAUDE_SKILL_DIR}/scripts/export.mjs <book> --doc RQ --profile gaon  # 산출물 하나 · 다른 고객으로
+# --kind · --lang · --out · --date · --keep-html(인쇄용 HTML 도 남김, 문제 볼 때) · --chrome <경로> · --json
+```
+
+### 프로필 쪽 값 (모두 선택 — 없으면 기본값)
+
+```yaml
+date: "YYYY. MM. DD."                       # 날짜 형식(문서 정보 · 개정 이력 · 머리말)
+number: "GAON-{project}-{phase}-{doc}-{seq:02}"   # 문서번호 규칙 — project = delivery.project.code, phase, doc = 산출물 코드, seq, year. {seq:02} = 두 자리
+page: { size: A4, margin: [22, 20, 18, 20] }       # mm: 위 · 오른쪽 · 아래 · 왼쪽(하나면 네 곳 같음)
+cover: { layout: band, accent: "#c8a24a", date: "YYYY. MM." }
+#   layout: band(고객 CI · 색 띠 · 발주기관/수행사) · classic(가운데 · 위아래 선) · stripe(왼쪽 띠 · 수행사 로고) · minimal
+#   기본: 고객 프로필 band, 우리 회사만 stripe, 프로필 없음 minimal
+front:                                      # 앞쪽 고정 지면과 순서. 기본: doc-info, (개정 이력이 있으면) revisions, toc
+  - doc-info                                #   { rows: [doc, docNo, version, project, customer, vendor, security, date, status], labels: { … } }
+  - approval: { roles: [작성, 검토, 승인], fields: [org, name, sign, day] }   # doc-info 바로 뒤면 같은 쪽
+  - revisions: { columns: [version, date, change, reason, author, approver], labels: { version: Rev. }, blank: 4 }
+  - toc: { depth: 3 }
+header: { left: "@customer {project}", center: "{security}", right: "{doc} v{version}" }
+footer: { left: "{customer}", center: "- {page} -", right: "{vendor}" }
+#   칸 값: {project} {doc} {version} {docNo} {date} {security} {customer} {vendor} {customerFull} {vendorFull} {product} {page} {pages}
+#   "@customer" · "@vendor" 로 시작하면 그 로고를 칸 앞에. {pages} 는 표지를 뺀 전체 쪽 수
+watermark: { draft: 초안 }                  # delivery.status 가 draft 일 때 모든 쪽에 흐리게(기본 「초안」)
+numbering: true                             # 장 번호(1. · 1.1). false 면 번호 없이
+```
+
+### 책 쪽 값 (book.yml delivery)
+
+```yaml
+delivery:
+  profile: gaon
+  project: { name: 가온시 통합 예약 시스템 구축 사업, code: RSV }
+  phase: AN                                 # 문서번호의 {phase}
+  status: draft                             # draft | final — 문서 정보 「상태」, 워터마크
+  people:                                   # 결재란. 소속을 안 적으면 작성 · 검토 = 수행사, 승인 = 발주기관
+    author: { name: 김도담 }
+    reviewer: { name: 이검토, org: 도담소프트(주) PM }
+    approver: { name: 박승인, org: 가온시청 정보통신과 }
+  revisions:                                # 개정 이력(모든 산출물 공통. 산출물마다 다르면 deliverables[].revisions)
+    - { version: "1.0", date: 2026-12-11, change: 검토 의견 반영 · 확정, reason: 1차 검토, author: 김도담, approver: 박승인 }
+  deliverables:                             # 있으면 산출물마다 PDF 하나(그 파트만). 없으면 책 전체 하나
+    - { doc: RQ, seq: 1, title: 요구사항 정의서, title_en: Software Requirements Specification, parts: [10-requirements] }
+    - { doc: TB, seq: 1, title: 테이블 정의서, parts: [40-data], version: "1.1" }   # kind 기본 handover, 문서번호는 number 로 직접도 가능
+```
+
+- 파일 이름: `<문서번호>_<산출물 이름>.pdf`(산출물 없으면 웹북 이름.pdf).
+- **두 번 인쇄**: 1차 PDF 에서 각 장 · 절이 놓인 쪽을 읽어 목차와 「n / 전체」를 채운 뒤 다시 인쇄. 쪽 수가 달라지면 경고.
+- 확인: 결과 안내의 「들어간 로고」, 경고(문서번호 규칙에 빠진 값 · 모르는 지면 이름 · 목차 쪽 번호). 첫 몇 쪽을 열어 표지 · 결재 · 머리말이 고객 양식과 같은지 사람이 확인.
+- 웹북 전용 기능(용어 툴팁 · 검색 · 번호 강조)은 PDF 에서 정적으로 바뀜: 용어는 밑줄 + 부록 용어 표, 링크는 PDF 안 이동, 화면 번호 상자 · 설명은 그대로.

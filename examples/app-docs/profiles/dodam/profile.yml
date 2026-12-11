@@ -10,3 +10,8 @@ theme:
   dark: { brand: "#6cc6cf", brand-soft: "#173336", table-head: "#173336", on-table-head: "#e7eaee" }
 date: "YYYY.MM.DD"
 number: "DD-{year}-{seq:03}-{phase}-{doc}"
+# 인쇄판(PDF) 기본 양식 — 고객 프로필이 덮어씀
+cover: { layout: stripe }
+front: [doc-info, approval, revisions, toc]
+header: { left: "@vendor", center: "{security}", right: "{doc} v{version}" }
+footer: { left: "{vendor}", center: "", right: "{page} / {pages}" }
