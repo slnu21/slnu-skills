@@ -13,9 +13,9 @@ description: >-
   운영 매뉴얼 · 인수인계 문서 · 개발 문서 · 설계 문서 · 요구사항 정의서 · 기능 정의서 · 화면 정의서 · 산출물 만들어줘".
 ---
 
-# app-docs — 앱 설명서 · 인수인계 웹북
+# app-docs — 앱 설명서 · 인수인계 · 설계 문서 웹북
 
-Two documents from one toolchain:
+Three documents from one toolchain:
 
 | Mode | Reader | Purpose | Delivered as |
 |---|---|---|---|
