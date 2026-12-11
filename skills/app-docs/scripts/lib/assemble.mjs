@@ -3,11 +3,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ASSETS, loc } from "./config.mjs";
+import { ASSETS, loc, isPlainObject } from "./config.mjs";
 import { escapeHtml as e } from "./markdown.mjs";
 import { indexKey, indexLabel, indexOrder, INDEX_LETTERS } from "./shared/hangul.mjs";
 import { fmt } from "./shared/strings.mjs";
 import { readImage } from "./images.mjs";
+import { securityOf } from "./profile.mjs";
 
 const CHEV = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 2l4 4-4 4"/></svg>';
 const AUD_CLASS = { user: "", ops: " ops", dev: " dev", all: "" };
@@ -39,6 +40,48 @@ function logoHtml(book, cls, assets) {
   }
   const letter = (book.logo_text || String(book.product).trim().charAt(0) || "?").toUpperCase();
   return `<span class="${cls}" aria-hidden="true">${e(letter)}</span>`;
+}
+
+// 납품 프로필의 가로형 로고(고객 CI · 수행사). 밝게/어둡게 판이 다르면 둘 다 넣고 CSS 가 고름
+function orgLogo(ctx, who, cls) {
+  const { assets, lang } = ctx;
+  if (!who || !who.logo || !fs.existsSync(who.logo.light)) return "";
+  const name = loc(who.name, lang) || who.id;
+  const used = (ctx.logosUsed = ctx.logosUsed || []);
+  const img = (file, c) => {
+    if (!used.some((u) => u.file === file)) used.push({ who: who.id, file });
+    return `<img class="${c}" src="${assets.add(readImage(file))}" alt="${c === "lg-dark" ? "" : e(name)}">`;
+  };
+  const dark = who.logo.dark && who.logo.dark !== who.logo.light && fs.existsSync(who.logo.dark);
+  return `<span class="org-logo ${cls}${dark ? " has-dark" : ""}">${img(who.logo.light, "lg-light")}${dark ? img(who.logo.dark, "lg-dark") : ""}</span>`;
+}
+
+// 상단 · 표지 왼쪽 로고: 고객 CI → 제품 로고 → 수행사 로고 → 제품 이름 첫 글자
+function brandMark(ctx, size) {
+  const { book } = ctx, prof = book.delivery && book.delivery.profile;
+  const cust = prof && orgLogo(ctx, prof.customer, size);
+  if (cust) return { html: cust, who: "customer" };
+  if (book.logo && fs.existsSync(book.logo)) return { html: logoHtml(book, size === "lg" ? "logo-lg" : "logo", ctx.assets), who: "product" };
+  const ven = prof && orgLogo(ctx, prof.vendor, size);
+  if (ven) return { html: ven, who: "vendor" };
+  return { html: logoHtml(book, size === "lg" ? "logo-lg" : "logo", ctx.assets), who: "letter" };
+}
+
+const SAFE_COLOR = /^#[0-9a-f]{3,8}$/i;
+
+// 상단 오른쪽: 보안 표시 · 꼬리표 · 초안 · 수행사 로고
+function deliveryBadges(ctx, brandWho) {
+  const { book, strings: S, lang } = ctx, d = book.delivery || {}, prof = d.profile;
+  const out = [];
+  const sec = prof && securityOf(prof.settings);
+  if (sec) out.push(`<span class="sec-pill"${SAFE_COLOR.test(sec.color) ? ` style="--sec:${sec.color}"` : ""}>${e(sec.label)}</span>`);
+  else if (prof && prof.settings.label) out.push(`<span class="tag-pill">${e(loc(prof.settings.label, lang))}</span>`);
+  if (d.status === "draft") out.push(`<span class="draft-pill">${e(S.draft)}</span>`);
+  if (prof && prof.vendor && brandWho !== "vendor") {
+    const v = orgLogo(ctx, prof.vendor, "sm");
+    if (v) out.push(`<span class="by"><small>${e(S.by)}</small>${v}</span>`);
+  }
+  return out.length ? `<div class="deliv">${out.join("")}</div>` : "";
 }
 
 export function assemble(ctx, rendered) {
@@ -77,7 +120,10 @@ export function assemble(ctx, rendered) {
       // 표지 부제: 설명서는 제품 한 줄 소개, 인수인계는 책 이름(또는 handover.tagline) — 고객용 문구가 개발 문서에 나오지 않게
       const tagline = kind === "handover" ? (loc(book.handover.tagline, lang) || `${book.product} ${kindTitle}`) : loc(book.tagline, lang);
       const sub = [tagline, book.version ? "v" + book.version : ""].filter(Boolean).join(" · ");
-      head = `<div class="hero">${logoHtml(book, "logo-lg", assets)}<div><h1>${e(p.title)}</h1>${sub ? `<p class="sub">${e(sub)}</p>` : ""}</div></div>`;
+      const d = book.delivery || {}, prof = d.profile, sec = prof && securityOf(prof.settings);
+      const project = d.project ? loc(isPlainObject(d.project) && d.project.name !== undefined ? d.project.name : d.project, lang) : "";
+      const dm = [project ? `${S.project} ${project}` : "", prof && prof.customer ? `${S.customer} ${loc(prof.customer.name, lang)}` : "", prof && prof.vendor ? `${S.by} ${loc(prof.vendor.name, lang)}` : "", sec ? `${S.security} ${sec.label}` : ""].filter(Boolean);
+      head = `<div class="hero">${brandMark(ctx, "lg").html}<div><h1>${e(p.title)}</h1>${sub ? `<p class="sub">${e(sub)}</p>` : ""}${dm.length ? `<p class="deliv-meta">${dm.map((x) => `<span>${e(x)}</span>`).join("")}</p>` : ""}</div></div>`;
     } else {
       const crumb = [e(p.part)];
       if (p.section) crumb.push(`<a href="#/${e(p.section)}">${e(titles[p.section])}</a>`);
@@ -162,7 +208,9 @@ export function assemble(ctx, rendered) {
     glossary: terms.map((g) => ({ id: g.id, term: g.term, alt: g.alt, aud: g.aud, def: g.def }))
   };
 
-  const brand = `<a class="brand" href="#/${e(home)}">${logoHtml(book, "logo", assets)}<span>${e(book.product)}</span><span class="kind">${e(kindTitle)}</span></a>`;
+  const mark = brandMark(ctx, "md");
+  const brand = `<a class="brand" href="#/${e(home)}">${mark.html}<span class="pname">${e(book.product)}</span><span class="kind">${e(kindTitle)}</span></a>`;
+  const badges = deliveryBadges(ctx, mark.who);
   const bodyHtml = `<a class="skip" href="#content">${lang === "ko" ? "본문으로 건너뛰기" : "Skip to content"}</a>
 <header class="topbar">
   <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="${e(S.menu)}">☰</button>
@@ -170,6 +218,7 @@ export function assemble(ctx, rendered) {
   <div class="spacer"></div>
   <button type="button" class="search-btn" id="searchBtn" aria-label="${e(S.search)}"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><span>${e(S.search)}</span><kbd>Ctrl K</kbd></button>
   <button type="button" class="icon-btn" id="themeBtn" aria-label="${e(S.theme)}" title="${e(S.theme)}">◐</button>
+  ${badges}
 </header>
 <div class="layout">
   <nav class="sidebar" id="sidebar" aria-label="${e(S.pages)}">${nav}</nav>

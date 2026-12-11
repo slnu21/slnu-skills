@@ -108,6 +108,39 @@ test("인수인계: 설명서 링크 · 가림 · 개발 용어", () => {
   assert.doesNotMatch(manual.html, /data-term="transition-rule"|taskboard-handover/);
 });
 
+test("납품 프로필: 고객 CI · 수행사 로고 · 밝기 전환 · 좁은 화면 (CDP)", { skip: !hasBrowser && "브라우저 없음" }, async () => {
+  const { file } = build("manual", "ko", { profile: "gaon", profilesDir: path.join(ROOT, "examples", "app-docs", "profiles") });
+  const conn = await launch();
+  try {
+    const p = await openPage(conn, { width: 1280, height: 900 });
+    await p.goto(fileUrl(file) + "?theme=light");
+    await sleep(300);
+    const q = (js) => p.eval(js);
+    const shown = (sel) => q(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && getComputedStyle(e).display !== "none" && e.getBoundingClientRect().width > 0; })()`);
+    // 상단: 고객 CI(밝은 판) · 보안 표시 · 수행사 로고, 표지에 CI 가 제목 위
+    assert.ok(await shown(".topbar .brand .org-logo .lg-light"));
+    assert.ok(!(await shown(".topbar .brand .org-logo .lg-dark")));
+    assert.ok(await shown(".deliv .sec-pill"));
+    assert.ok(await shown(".deliv .by .org-logo .lg-light"));
+    assert.ok(await q(`(() => { const h = document.querySelector('article[data-home] .hero'); return getComputedStyle(h).flexDirection === "column"; })()`));
+    assert.ok(await q(`document.querySelectorAll(".org-logo img").length > 0 && [...document.querySelectorAll(".org-logo img")].every(i => i.complete && i.naturalWidth > 0)`), "로고 그림이 열려야 함");
+    // 밝기 전환 → 어두운 판 로고
+    await p.click("#themeBtn"); await sleep(100);
+    assert.ok(await shown(".topbar .brand .org-logo .lg-dark"));
+    assert.ok(!(await shown(".topbar .brand .org-logo .lg-light")));
+    // 좁은 화면: 수행사 로고 · 제품 이름 숨김, 보안 표시는 남음
+    await p.viewport(390, 800); await sleep(150);
+    assert.ok(!(await shown(".deliv .by")));
+    assert.ok(!(await shown(".topbar .brand .pname")));
+    assert.ok(await shown(".deliv .sec-pill"));
+    // 앱 내장(?embed=1): 수행사 로고 숨김
+    await p.viewport(1280, 900);
+    await p.goto(fileUrl(file) + "?embed=1"); await sleep(300);
+    assert.ok(!(await shown(".deliv .by")));
+    assert.deepEqual(p.logs, [], "콘솔 오류");
+  } finally { await conn.close(); }
+});
+
 test("결과물 점검: 여러 폭에서 배치 문제 없음", { skip: !hasBrowser && "브라우저 없음" }, async () => {
   const { file } = build("manual", "ko");
   const res = await verifyFile(file, { widths: [1440, 1024, 390] });

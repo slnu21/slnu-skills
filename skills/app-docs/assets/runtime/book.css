@@ -32,6 +32,24 @@ img.pic { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid v
 .logo { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; font-size: 14px; overflow: hidden; }
 .logo img { width: 100%; height: 100%; object-fit: contain; }
 .logo.img { background: none; }
+/* 납품 프로필: 가로형 로고(고객 CI · 수행사) · 보안 표시 · 초안 */
+.org-logo { flex: none; display: inline-flex; align-items: center; }
+.org-logo img { display: block; width: auto; object-fit: contain; }
+.org-logo.md img { height: 30px; max-width: 180px; }
+.org-logo.sm img { height: 22px; max-width: 130px; }
+.org-logo.lg img { height: 60px; max-width: 320px; }
+.org-logo .lg-dark { display: none; }
+[data-theme="dark"] .org-logo.has-dark .lg-light { display: none; }
+[data-theme="dark"] .org-logo.has-dark .lg-dark { display: block; }
+.deliv { display: flex; align-items: center; gap: 10px; flex: none; }
+.sec-pill { --sec: #c00000; font-size: 12px; font-weight: 800; color: var(--sec); border: 1.5px solid var(--sec); border-radius: 6px; padding: 1px 8px; white-space: nowrap; letter-spacing: .04em; }
+[data-theme="dark"] .sec-pill { color: color-mix(in srgb, var(--sec) 55%, #fff); border-color: color-mix(in srgb, var(--sec) 55%, #fff); }
+.tag-pill, .draft-pill { font-size: 12px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line); background: var(--bg-soft); border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.draft-pill { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.deliv .by { display: flex; align-items: center; gap: 6px; padding-left: 12px; border-left: 1px solid var(--line); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.hero:has(> .org-logo) { flex-direction: column; align-items: flex-start; gap: 18px; }   /* 가로형 CI 는 제목 위에 */
+.hero > .org-logo.lg img { height: 52px; }
+.deliv-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font-size: 13.5px; color: var(--ink-3); }
 .spacer { flex: 1; }
 .search-btn {
   display: flex; align-items: center; gap: 8px; min-width: 220px; height: 36px; padding: 0 10px;
@@ -95,7 +113,7 @@ th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--lin
 /* 본문의 overflow-wrap: anywhere 는 표 칸의 최소 폭까지 줄여 코드 이름이 글자 단위로 끊김.
    표 칸은 break-word — 칸 폭은 가장 긴 단어에 맞추고, 그래도 넘칠 때만 끊음(넓은 표는 .table-wrap 이 가로 스크롤) */
 th, td { overflow-wrap: break-word; }
-th { font-size: 13px; color: var(--ink-3); font-weight: 600; background: var(--bg-soft); }
+th { font-size: 13px; color: var(--on-table-head, var(--ink-3)); font-weight: 600; background: var(--table-head, var(--bg-soft)); }   /* table-head · on-table-head: 납품 프로필 · 테마 토큰(선택) */
 blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--line); color: var(--ink-2); }
 
 /* 표지(홈) */
@@ -306,7 +324,7 @@ h2.gl-letter { font-size: 14px; color: var(--brand); border-top: 0; margin: 14px
 .lightbox .dg { width: min(1400px, 94vw); max-height: 92vh; background: var(--bg-soft); border-radius: var(--radius); padding: 16px; }
 
 /* 앱 내장 모드 (?embed=1) — 브랜드 · 바닥 정보를 줄이고 여백을 좁힘 */
-.embed .brand, .embed .side-foot { display: none; }
+.embed .brand, .embed .side-foot, .embed .deliv .by { display: none; }
 .embed .topbar { height: 48px; }
 .embed { --header: 48px; }
 .embed .content { padding-top: 24px; }
@@ -319,7 +337,8 @@ h2.gl-letter { font-size: 14px; color: var(--brand); border-top: 0; margin: 14px
   .sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .2); }
   .menu-btn { display: grid; }
   .content { padding: 28px 20px 60px; }
-  .brand .kind { display: none; }
+  .brand .kind, .deliv .by, .deliv .tag-pill, .brand .org-logo ~ .pname { display: none; }
+  .org-logo.md img { height: 24px; max-width: 120px; }
   .search-btn { min-width: 0; }
   .search-btn span, .search-btn kbd { display: none; }
   .gl-row { grid-template-columns: 1fr; }

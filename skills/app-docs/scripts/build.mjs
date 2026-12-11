@@ -2,6 +2,7 @@
 // app-docs 빌더 — md 원본 → 단일 HTML 웹북.
 //   node build.mjs <원본 폴더> [--kind manual|handover|all] [--lang ko|en|all] [--out <폴더>]
 //                  [--split] [--date YYYY-MM-DD] [--allow-id-removal] [--strict] [--json]
+//                  [--profile <이름>|none] [--profiles <보관함 폴더>]
 // 끝 코드: 0 성공 · 1 오류(결과 파일 안 씀) · 2 사용법 오류
 import fs from "node:fs";
 import path from "node:path";
@@ -9,13 +10,15 @@ import { loadBook, BuildError } from "./lib/config.mjs";
 import { buildBook, outputName, compareHelpMap } from "./lib/build-book.mjs";
 
 function parseArgs(argv) {
-  const a = { _: [], kind: "all", lang: "all", out: null, split: false, date: null, allowIdRemoval: false, strict: false, json: false };
+  const a = { _: [], kind: "all", lang: "all", out: null, split: false, date: null, allowIdRemoval: false, strict: false, json: false, profile: undefined, profiles: null };
   for (let i = 0; i < argv.length; i++) {
     const v = argv[i];
     if (v === "--kind") a.kind = argv[++i];
     else if (v === "--lang") a.lang = argv[++i];
     else if (v === "--out") a.out = argv[++i];
     else if (v === "--date") a.date = argv[++i];
+    else if (v === "--profile") a.profile = argv[++i];
+    else if (v === "--profiles") a.profiles = argv[++i];
     else if (v === "--split") a.split = true;
     else if (v === "--allow-id-removal") a.allowIdRemoval = true;
     else if (v === "--strict") a.strict = true;
@@ -26,7 +29,7 @@ function parseArgs(argv) {
   return a;
 }
 
-const USAGE = "사용법: node build.mjs <원본 폴더> [--kind manual|handover|all] [--lang ko|en|all] [--out 폴더] [--split] [--date YYYY-MM-DD] [--allow-id-removal] [--strict] [--json]";
+const USAGE = "사용법: node build.mjs <원본 폴더> [--kind manual|handover|all] [--lang ko|en|all] [--out 폴더] [--split] [--date YYYY-MM-DD] [--allow-id-removal] [--strict] [--json] [--profile 이름|none] [--profiles 보관함 폴더]";
 
 function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
 
@@ -42,7 +45,7 @@ export async function main(argv) {
   if (args.help || args._.length !== 1) { console.log(USAGE); return args.help ? 0 : 2; }
   const bookDir = path.resolve(args._[0]);
   let book;
-  try { book = loadBook(bookDir); } catch (e) { report(e); return 1; }
+  try { book = loadBook(bookDir, { profile: args.profile, profilesDir: args.profiles }); } catch (e) { report(e); return 1; }
   const outDir = path.resolve(args.out || path.join(bookDir, "dist"));
   const kinds = args.kind === "all" ? ["manual", "handover"].filter((k) => fs.existsSync(path.join(bookDir, k))) : [args.kind];
   const langs = args.lang === "all" ? book.languages : [args.lang];

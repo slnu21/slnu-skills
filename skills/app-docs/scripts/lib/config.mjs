@@ -1,8 +1,9 @@
-// 설정 읽기: book.yml + 테마 3층(기본 → 조직 테마 extends → book.yml theme) 병합.
+// 설정 읽기: book.yml + 테마 병합(기본 → 납품 프로필[우리 회사 → 고객] → 조직 테마 extends → book.yml theme).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { yaml } from "./deps.mjs";
+import { profilesDir, resolveProfile } from "./profile.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SKILL_ROOT = path.resolve(HERE, "..", "..");
@@ -43,8 +44,9 @@ export function loc(v, lang, fallbackLang) {
 }
 
 // 테마 파일 체인 해석 — extends 는 그 파일 기준 상대 경로, 여러 단계 가능(순환 금지)
-export function resolveTheme(bookTheme, bookDir) {
-  const layers = [readYaml(path.join(ASSETS, "theme", "default.yml"))];
+// profileThemes: 기본 바로 위에 끼우는 납품 프로필 테마(경로는 이미 절대 경로)
+export function resolveTheme(bookTheme, bookDir, profileThemes = []) {
+  const layers = [readYaml(path.join(ASSETS, "theme", "default.yml")), ...profileThemes];
   const chain = [];
   const seen = new Set();
   let ext = bookTheme && bookTheme.extends, base = bookDir;
@@ -86,7 +88,8 @@ const BOOK_DEFAULTS = {
   censor: { allow: [] }
 };
 
-export function loadBook(bookDir) {
+// opts: { profile: 이름 | "none" (book.yml delivery.profile 대신), profilesDir: 보관함 경로 }
+export function loadBook(bookDir, opts = {}) {
   const file = path.join(bookDir, "book.yml");
   if (!fs.existsSync(file)) throw new BuildError(`book.yml 없음: ${file}`);
   const raw = readYaml(file);
@@ -95,13 +98,27 @@ export function loadBook(bookDir) {
   if (!book.product) errors.push("book.yml: product(제품 이름) 필요");
   if (!Array.isArray(book.languages) || !book.languages.length) errors.push("book.yml: languages 는 하나 이상의 목록");
   for (const l of book.languages || []) if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(l)) errors.push(`book.yml: 언어 코드 형식 오류 — ${l}`);
+  if (raw.delivery != null && !isPlainObject(raw.delivery)) errors.push("book.yml: delivery 는 { profile: …, project: … } 형태");
   if (errors.length) throw new BuildError("설정 오류", errors);
   book.dir = bookDir;
-  book.theme = resolveTheme(raw.theme, bookDir);
+  book.delivery = deliveryOf(raw.delivery || {}, bookDir, opts);
+  book.theme = resolveTheme(raw.theme, bookDir, book.delivery.profile ? [book.delivery.profile.theme] : []);
   if (raw.logo && typeof raw.logo === "string" && /\.(svg|png|webp|jpe?g)$/i.test(raw.logo)) book.logo = path.resolve(bookDir, raw.logo);
   else if (book.theme.logo) book.logo = book.theme.logo;
   if (raw.layout && raw.layout.content_width) book.theme.size["content-width"] = cssLen(raw.layout.content_width);
   return book;
+}
+
+// 납품 설정: 프로필(보관함에서 이름으로) + 사업 정보. --profile 이 book.yml 보다 우선, "none" 이면 프로필 없이
+function deliveryOf(d, bookDir, opts) {
+  const id = opts.profile !== undefined && opts.profile !== null ? opts.profile : d.profile;
+  const out = { ...d, profile: null, profilesDir: null };
+  if (id && id !== "none") {
+    const where = profilesDir({ explicit: opts.profilesDir, bookDir, bookSetting: d.profiles_dir });
+    out.profilesDir = where;
+    out.profile = resolveProfile(where.dir, String(id));
+  }
+  return out;
 }
 
 export function cssLen(v) { return typeof v === "number" ? v + "px" : String(v); }

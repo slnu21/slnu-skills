@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>납품 프로필 목업 — 고객 양식을 모든 전달물에</title>
+<!-- 목업은 CDN. 실제 빌드 결과물은 글꼴을 파일 안에 내장함 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<!--
+  등장하는 회사 · 기관 · 사람 · 로고는 모두 가상임(가온시청 · 솔빛물류 · 도담소프트).
+  양식 구성(표지 · 문서 정보 · 결재란 · 개정 이력 · 목차 · 머리말/꼬리말 · 문서번호 · 보안 표시)은
+  국내 공공 · 민간 SI 산출물의 흔한 관행을 참고해 만든 예시이며, 특정 기관의 공식 서식이 아님.
+-->
+<style>
+:root {
+  --ui-font: "Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif;
+  --ui-bg: #f2f3f5; --ui-card: #ffffff; --ui-line: #e1e4e8; --ui-ink: #1b1f24; --ui-ink-2: #4a525c; --ui-ink-3: #7a838e;
+  --ui-accent: #3a5ccc;
+  /* 프로필이 바꾸는 토큰 — JS 가 문서 영역(.doc-scope)에 씀 */
+  --brand: #3a5ccc; --brand-soft: #e9eefc; --brand-ink: #3a5ccc;
+  --th-bg: #eef0f3; --th-ink: #1b1f24; --accent: #3a5ccc; --sec: #c00000;
+  --doc-font: var(--ui-font);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--ui-font); color: var(--ui-ink); background: var(--ui-bg); font-size: 15px; line-height: 1.65; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .88em; background: #eef0f3; padding: 1px 5px; border-radius: 4px; }
+
+/* ── 목업 조작 막대 (결과물 아님) ── */
+.ctl { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--ui-line); }
+.ctl-in { max-width: 1340px; margin: 0 auto; padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ctl-title { font-weight: 800; font-size: 15px; margin-right: 6px; }
+.ctl-group { display: flex; align-items: center; gap: 8px; }
+.ctl-group > span { font-size: 12.5px; color: var(--ui-ink-3); font-weight: 600; }
+.seg { display: inline-flex; background: #eef0f3; border-radius: 9px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: none; font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 7px; color: var(--ui-ink-2); cursor: pointer; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--ui-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.seg button:focus-visible, .chk input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ui-ink-2); cursor: pointer; }
+
+.wrap { max-width: 1340px; margin: 0 auto; padding: 26px 24px 80px; }
+.intro { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; margin-bottom: 30px; }
+.intro h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.02em; }
+.intro p { margin: 0 0 8px; color: var(--ui-ink-2); }
+.layers { display: flex; gap: 6px; align-items: stretch; flex-wrap: wrap; }
+.layer { flex: 1 1 0; min-width: 120px; background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: var(--ui-ink-2); position: relative; }
+.layer b { display: block; font-size: 13.5px; color: var(--ui-ink); }
+.layer .n { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--ui-ink-3); border-radius: 99px; padding: 0 7px; margin-bottom: 4px; }
+.layer.on { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent) inset; }
+.layer.on .n { background: var(--ui-accent); }
+.layer.off { opacity: .45; }
+.layers-note { font-size: 12.5px; color: var(--ui-ink-3); margin-top: 6px; }
+
+section.view { margin-bottom: 44px; }
+section.view[hidden] { display: none; }
+.vh { display: flex; align-items: baseline; gap: 12px; margin: 0 0 14px; }
+.vh h2 { margin: 0; font-size: 19px; }
+.vh .num { font-size: 12px; font-weight: 800; color: #fff; background: var(--ui-ink); border-radius: 6px; padding: 1px 7px; }
+.vh p { margin: 0; color: var(--ui-ink-3); font-size: 13.5px; }
+
+/* ── 1. 웹북 미니 ── */
+.wb { font-family: var(--doc-font); background: #fff; border: 1px solid var(--ui-line); border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(20,30,50,.07); }
+.wb-top { height: 58px; display: flex; align-items: center; gap: 14px; padding: 0 18px; border-bottom: 1px solid #e3e6ea; }
+.wb-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; }
+.wb-brand .kind { font-weight: 500; color: #7a838e; font-size: 14px; padding-left: 10px; border-left: 1px solid #e3e6ea; }
+.wb-search { flex: 1; max-width: 320px; margin-left: auto; height: 34px; border: 1px solid #e3e6ea; border-radius: 9px; background: #f6f7f9; color: #7a838e; font-size: 13px; display: flex; align-items: center; padding: 0 12px; }
+.wb-by { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #7a838e; padding-left: 14px; border-left: 1px solid #e3e6ea; white-space: nowrap; }
+.sec-pill { font-size: 12px; font-weight: 800; color: var(--sec); border: 1.5px solid var(--sec); border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.wb-body { display: grid; grid-template-columns: 230px 1fr; min-height: 380px; }
+.wb-side { border-right: 1px solid #e3e6ea; padding: 16px 12px; font-size: 13.5px; background: #fbfbfc; }
+.wb-side .part { font-size: 11.5px; font-weight: 700; color: #7a838e; margin: 12px 8px 4px; letter-spacing: .02em; }
+.wb-side a { display: block; padding: 4px 10px; border-radius: 7px; color: #4a525c; text-decoration: none; }
+.wb-side a.cur { background: var(--brand-soft); color: var(--brand-ink); font-weight: 700; }
+.wb-main { padding: 24px 34px; }
+.wb-main h3 { margin: 0 0 4px; font-size: 24px; letter-spacing: -.02em; }
+.wb-meta { font-size: 12.5px; color: #7a838e; margin-bottom: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+.wb-main p { margin: 0 0 12px; color: #4a525c; font-size: 14px; }
+
+/* 공용 문서 표 */
+table.dt { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table.dt th { background: var(--th-bg); color: var(--th-ink); font-weight: 700; text-align: left; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--th-bg) 70%, #000 12%); }
+table.dt td { padding: 5px 8px; border: 1px solid #d6dae0; vertical-align: top; }
+table.dt td.id { white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--brand-ink); }
+table.dt td.c, table.dt th.c { text-align: center; }
+table.dt.lbl td.k { background: var(--brand-soft); font-weight: 700; width: 26%; white-space: nowrap; }
+
+/* ── 2. A4 지면 (1px = 1pt, 인쇄 시 4/3 배) ── */
+.sheets { display: flex; flex-wrap: wrap; gap: 26px; }
+.sheet-cap { font-size: 12.5px; color: var(--ui-ink-3); margin-top: 8px; text-align: center; }
+.sheet { width: 595px; height: 842px; background: #fff; position: relative; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 10px 30px rgba(20,30,50,.10); font-family: var(--doc-font); color: #1b1f24; font-size: 10.5px; line-height: 1.6; }
+.sheet .hd, .sheet .ft { position: absolute; left: 56px; right: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: 8.5px; color: #5b636d; gap: 10px; }
+.sheet .hd { top: 26px; padding-bottom: 6px; border-bottom: .75px solid var(--hd-line, #c9ced5); }
+.sheet .ft { bottom: 22px; padding-top: 6px; border-top: .75px solid var(--hd-line, #c9ced5); }
+.sheet .hd > :nth-child(1), .sheet .ft > :nth-child(1) { justify-self: start; display: flex; align-items: center; gap: 6px; }
+.sheet .hd > :nth-child(2), .sheet .ft > :nth-child(2) { justify-self: center; }
+.sheet .hd > :nth-child(3), .sheet .ft > :nth-child(3) { justify-self: end; text-align: right; }
+.sheet .hd .sec { color: var(--sec); font-weight: 800; font-size: 10px; letter-spacing: .1em; }
+.sheet .body { position: absolute; top: 64px; left: 56px; right: 56px; bottom: 60px; }
+.sheet h4 { font-size: 15px; margin: 0 0 12px; color: #111; }
+.sheet h4.bar { padding-left: 9px; border-left: 4px solid var(--accent); }
+.sheet h4.line { padding-bottom: 6px; border-bottom: 1.5px solid var(--brand); }
+.sheet h5 { font-size: 11.5px; margin: 16px 0 6px; }
+.sheet p { margin: 0 0 8px; }
+.sheet table.dt { font-size: 9.5px; }
+.sheet table.dt th, .sheet table.dt td { padding: 4px 6px; }
+.sheet table.dt td.id { font-size: 8.8px; }
+.wm { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+.wm span { transform: rotate(-32deg); font-size: 120px; font-weight: 900; color: var(--brand); opacity: .07; letter-spacing: .08em; white-space: nowrap; }
+.draft .sheet:not(.cover) .wm { display: flex; }
+.note-box { border: 1px solid color-mix(in srgb, var(--brand) 35%, #fff); background: color-mix(in srgb, var(--brand-soft) 60%, #fff); border-radius: 4px; padding: 7px 10px; font-size: 9.5px; margin-top: 12px; }
+.sign { height: 34px; }
+.mock-note { margin-top: 14px; border: 1.5px dashed #9aa1ab; border-radius: 4px; padding: 7px 10px; font-size: 9.5px; color: #5b636d; font-family: var(--ui-font); }
+
+/* 목차 */
+.toc-row { display: flex; align-items: baseline; gap: 6px; padding: 3.5px 0; font-size: 11px; }
+.toc-row.l2 { padding-left: 16px; font-size: 10.5px; color: #4a525c; }
+.toc-row .dots { flex: 1; border-bottom: 1px dotted #9aa1ab; transform: translateY(-3px); }
+.toc-row b { font-weight: 700; }
+
+/* 표지 — 틀마다 */
+.cover .c-sec { position: absolute; top: 28px; left: 0; right: 0; text-align: center; }
+.cover .c-sec span { color: var(--sec); border: 2px solid var(--sec); font-weight: 900; font-size: 13px; padding: 2px 14px; letter-spacing: .25em; }
+/* band */
+.cv-band .c-logo { position: absolute; top: 74px; left: 56px; }
+.cv-band .c-bandbox { position: absolute; top: 250px; left: 0; right: 0; height: 190px; background: var(--brand); color: #fff; padding: 34px 56px; }
+.cv-band .c-bandbox::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; background: var(--accent); }
+.cv-band .c-proj { font-size: 12px; opacity: .85; margin-bottom: 10px; }
+.cv-band .c-title { font-size: 34px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+.cv-band .c-en { font-size: 11px; opacity: .75; margin-top: 6px; letter-spacing: .04em; }
+.cv-band .c-meta { position: absolute; top: 486px; left: 56px; width: 300px; }
+.cv-band .c-date { position: absolute; bottom: 150px; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 700; letter-spacing: .08em; }
+.cv-band .c-foot { position: absolute; bottom: 52px; left: 56px; right: 56px; display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid #d6dae0; }
+.c-foot small, .c-by small { display: block; font-size: 8.5px; color: #7a838e; margin-bottom: 4px; }
+/* classic */
+.cv-classic .c-logo { position: absolute; top: 56px; right: 56px; }
+.cv-classic .c-tag { position: absolute; top: 60px; left: 56px; font-size: 9px; font-weight: 700; color: var(--brand-ink); border: 1px solid var(--brand); border-radius: 3px; padding: 1px 7px; }
+.cv-classic .c-mid { position: absolute; top: 270px; left: 56px; right: 56px; text-align: center; border-top: 3px solid var(--brand); border-bottom: 1px solid var(--brand); padding: 30px 0 26px; }
+.cv-classic .c-proj { font-size: 12px; color: #4a525c; }
+.cv-classic .c-title { font-size: 32px; font-weight: 800; margin: 8px 0 2px; }
+.cv-classic .c-en { font-size: 10.5px; color: #7a838e; letter-spacing: .06em; }
+.cv-classic .c-meta { position: absolute; top: 470px; left: 0; right: 0; text-align: center; font-size: 11px; color: #4a525c; line-height: 1.9; }
+.cv-classic .c-by { position: absolute; bottom: 70px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+/* stripe (우리 회사 기본) */
+.cv-stripe::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 14px; background: var(--brand); }
+.cv-stripe .c-logo { position: absolute; top: 64px; left: 64px; }
+.cv-stripe .c-mid { position: absolute; top: 300px; left: 64px; right: 56px; }
+.cv-stripe .c-proj { font-size: 12px; color: var(--brand-ink); font-weight: 700; }
+.cv-stripe .c-title { font-size: 34px; font-weight: 800; margin: 6px 0 4px; }
+.cv-stripe .c-en { font-size: 10.5px; color: #7a838e; }
+.cv-stripe .c-meta { position: absolute; bottom: 70px; left: 64px; width: 280px; }
+/* minimal (기본) */
+.cv-minimal .c-mid { position: absolute; top: 330px; left: 0; right: 0; text-align: center; }
+.cv-minimal .c-title { font-size: 30px; font-weight: 800; margin: 14px 0 4px; }
+.cv-minimal .c-en { font-size: 12px; color: #7a838e; }
+.letter { display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 12px; background: var(--brand); color: #fff; font-weight: 800; font-size: 24px; }
+
+/* ── 3. XLSX ── */
+.xl { background: #fff; border: 1px solid var(--ui-line); border-radius: 10px; overflow: hidden; box-shadow: 0 6px 24px rgba(20,30,50,.07); }
+.xl-bar { display: flex; align-items: center; gap: 10px; padding: 7px 12px; background: #f3f3f3; border-bottom: 1px solid #d9d9d9; font-size: 12.5px; color: #444; }
+.xl-bar .fx { font-style: italic; color: #888; padding: 0 8px; border-right: 1px solid #ccc; }
+.xl-grid { overflow: auto; font-family: var(--doc-font); }
+.xl-grid table { border-collapse: collapse; font-size: 12px; }
+.xl-grid th.hdr, .xl-grid td.rn { background: #f3f3f3; color: #666; font-weight: 400; font-size: 11px; border: 1px solid #dcdcdc; text-align: center; }
+.xl-grid th.hdr { height: 22px; }
+.xl-grid td.rn { width: 34px; }
+.xl-grid td { border: 1px solid #e6e6e6; height: 24px; padding: 2px 6px; white-space: nowrap; }
+.xl-grid td.th { background: var(--th-bg); color: var(--th-ink); font-weight: 700; position: relative; padding-right: 20px; }
+.xl-grid td.th::after { content: "▾"; position: absolute; right: 5px; top: 50%; transform: translateY(-50%); font-size: 9px; opacity: .7; border: 1px solid currentColor; border-radius: 2px; line-height: 1; padding: 0 1px; }
+.xl-grid tr.freeze td { border-bottom: 2px solid #9c9c9c; }
+.xl-grid td.k { background: var(--brand-soft); font-weight: 700; }
+.xl-grid td.big { font-size: 22px; font-weight: 800; height: 46px; }
+.xl-grid td.idc { color: var(--brand-ink); font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.xl-tabs { display: flex; gap: 2px; padding: 0 10px; background: #f3f3f3; border-top: 1px solid #d9d9d9; }
+.xl-tabs button { border: 0; background: none; font: inherit; font-size: 12.5px; padding: 6px 14px; color: #555; cursor: pointer; border-bottom: 3px solid transparent; }
+.xl-tabs button[aria-selected="true"] { background: #fff; color: var(--brand-ink); font-weight: 700; border-bottom-color: var(--brand); }
+.xl-foot { font-size: 12.5px; color: var(--ui-ink-3); margin-top: 8px; }
+
+/* ── 4. 템플릿 가져오기 ── */
+.imp { display: grid; grid-template-columns: 1fr 48px 1fr; gap: 0; align-items: stretch; }
+.card { background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: 12px; padding: 16px 18px; }
+.card h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.file { font-size: 12px; font-weight: 700; color: #fff; background: #2b579a; border-radius: 4px; padding: 1px 6px; }
+.file.x { background: #217346; }
+.arrow { display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--ui-ink-3); }
+.kv { display: grid; grid-template-columns: 112px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv dt { color: var(--ui-ink-3); }
+.kv dd { margin: 0; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,.1); }
+.check { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.check li { padding: 6px 0 6px 26px; position: relative; border-top: 1px solid #f0f1f3; }
+.check li:first-child { border-top: 0; }
+.check li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 14px; height: 14px; border: 1.5px solid #9aa1ab; border-radius: 3px; }
+.check li.ok::before { content: "✓"; background: #2f8a5b; border-color: #2f8a5b; color: #fff; font-size: 11px; line-height: 12px; text-align: center; font-weight: 800; }
+.check li.warn { color: #8a5a0b; }
+.check li.warn::before { border-color: #b7791f; }
+.tag { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; background: #eef0f3; color: var(--ui-ink-2); margin-left: 4px; }
+.tag.w { background: #fdf3e1; color: #8a5a0b; }
+.flow { margin-top: 14px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.flow div { background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; color: var(--ui-ink-2); }
+.flow b { display: block; color: var(--ui-ink); font-size: 13.5px; margin-bottom: 2px; }
+
+/* ── 0. 보관함 ── */
+.reg { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; align-items: start; }
+.reg-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.pc { all: unset; box-sizing: border-box; cursor: pointer; background: var(--ui-card); border: 1px solid var(--ui-line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+.pc:hover { border-color: #c4cad3; }
+.pc:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.pc[aria-pressed="true"] { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent) inset; }
+.pc .pc-top { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+.pc .sws { display: flex; gap: 3px; }
+.pc .sws i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
+.pc .pc-name { font-weight: 700; font-size: 14px; }
+.pc .pc-meta { font-size: 12px; color: var(--ui-ink-3); line-height: 1.5; }
+.pc .pc-role { position: absolute; top: -9px; left: 12px; font-size: 10.5px; font-weight: 700; background: var(--ui-ink); color: #fff; border-radius: 99px; padding: 1px 8px; }
+.pc .pc-role.v { background: #1f6f78; }
+.pc.dim { opacity: .6; cursor: default; }
+.reg-cli pre.cli { margin: 12px 0 0; padding: 10px 12px; font-size: 11.5px; background: #fbfbfc; border: 1px solid var(--ui-line); border-radius: 8px; overflow: auto; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; line-height: 1.6; }
+.reg-cli pre .c { color: #8a939e; }
+
+/* ── 5. 프로필 원본 ── */
+.src { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.src .card { padding: 0; overflow: hidden; }
+.src .card h3 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--ui-line); font-size: 13px; }
+.src .card h3 .path { font-weight: 400; color: var(--ui-ink-3); font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; }
+.src pre { margin: 0; padding: 12px 14px; font-size: 12px; line-height: 1.6; overflow: auto; background: #fbfbfc; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+.src pre .c { color: #8a939e; }
+.src .card.none pre { color: var(--ui-ink-3); }
+.final { margin-top: 16px; }
+.final table { border-collapse: collapse; width: 100%; background: #fff; border-radius: 10px; overflow: hidden; font-size: 13px; }
+.final th, .final td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--ui-line); }
+.final th { background: #f6f7f9; font-size: 12px; color: var(--ui-ink-3); }
+.lay { font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.lay.L1 { background: #eef0f3; color: #4a525c; }
+.lay.L2 { background: #e3f1f2; color: #17595f; }
+.lay.L3 { background: #e6edf8; color: #163d7a; }
+.lay.L4 { background: #fdeee5; color: #9a3d0c; }
+
+@media (max-width: 1000px) {
+  .intro, .imp, .reg { grid-template-columns: 1fr; }
+  .arrow { transform: rotate(90deg); padding: 6px 0; }
+  .wb-body { grid-template-columns: 1fr; } .wb-side { display: none; }
+  .flow { grid-template-columns: 1fr 1fr; }
+}
+
+/* 인쇄: PDF 지면만, A4 그대로 */
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  .ctl, .intro, section.view:not(#v-pdf), .vh, .sheet-cap, .mock-note { display: none !important; }
+  .wrap { padding: 0; max-width: none; }
+  #v-pdf { margin: 0; display: block !important; }
+  .sheets { display: block; }
+  .sheets > div { break-after: page; }
+  .sheet { zoom: 1.3333; box-shadow: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+
+<div class="ctl" role="region" aria-label="목업 조작">
+  <div class="ctl-in">
+    <span class="ctl-title">납품 프로필 목업</span>
+    <div class="ctl-group"><span>프로필</span>
+      <div class="seg" id="seg-profile" role="group" aria-label="프로필">
+        <button data-p="base">기본</button>
+        <button data-p="vendor">우리 회사만</button>
+        <button data-p="gaon">고객 A · 가온시청</button>
+        <button data-p="solbit">고객 B · 솔빛물류</button>
+      </div>
+    </div>
+    <div class="ctl-group"><span>보기</span>
+      <div class="seg" id="seg-view" role="group" aria-label="보기">
+        <button data-v="all">전체</button>
+        <button data-v="reg">보관함</button>
+        <button data-v="web">웹북</button>
+        <button data-v="pdf">PDF</button>
+        <button data-v="xlsx">XLSX</button>
+        <button data-v="import">템플릿 가져오기</button>
+        <button data-v="src">프로필 원본</button>
+      </div>
+    </div>
+    <label class="chk"><input type="checkbox" id="chk-draft"> 초안 워터마크(status: draft)</label>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="intro">
+    <div>
+      <h1>고객 양식을 모든 전달물에 — 납품 프로필</h1>
+      <p>우리 회사 프로필 하나와 <b>고객사 프로필 여럿을 보관함에 등록</b>해 두고, 책(원본 md)마다 골라 씀. 프로필만 바꿔 끼우면 웹북 · PDF · XLSX · DOCX 의 색 · 글꼴 · 로고 · 표지 · 결재란 · 머리말/꼬리말 · 문서번호가 함께 바뀜. 위 막대나 보관함 카드로 바꿔 확인.</p>
+      <p style="font-size:13px;color:var(--ui-ink-3)">회사 · 기관 · 사람 · 로고는 모두 가상. 양식 구성은 국내 공공 · 민간 SI 산출물의 흔한 관행(표지 · 문서 정보 · 결재란 · 개정 이력 · 목차 · 보안 표시)을 참고한 예시.</p>
+    </div>
+    <div>
+      <div class="layers" id="layers">
+        <div class="layer" data-l="1"><span class="n">1층</span><b>app-docs 기본</b>기본 색 · 글꼴 · 틀</div>
+        <div class="layer" data-l="2"><span class="n">2층</span><b>우리 회사</b>수행사 로고 · 문서번호 · 용지</div>
+        <div class="layer" data-l="3"><span class="n">3층</span><b>고객</b>고객 CI · 표지 · 결재란 · 보안</div>
+        <div class="layer" data-l="4"><span class="n">4층</span><b>책 (book.yml)</b>사업명 · 산출물 · 개정 이력</div>
+      </div>
+      <div class="layers-note">뒤층이 이김. 바꿀 값만 적음 — 지금 테마 3층(기본 → 조직 → 책)을 넓힌 것.</div>
+    </div>
+  </div>
+
+  <div class="doc-scope" id="scope">
+
+  <section class="view" id="v-reg">
+    <div class="vh"><span class="num">0</span><h2>프로필 보관함</h2><p>우리 회사 프로필 하나 + 고객사 프로필 여럿을 한 번 등록해 두고, 책마다 · 빌드마다 골라 씀. 카드를 누르면 아래 전달물이 그 프로필로 바뀜.</p></div>
+    <div class="reg">
+      <div class="reg-list" id="reg-list"></div>
+      <div class="card reg-cli">
+        <h3>보관함 위치 · 쓰는 법</h3>
+        <dl class="kv">
+          <dt>개인</dt><dd><code>~/.app-docs/profiles/</code></dd>
+          <dt>팀 공유</dt><dd>사내 공유 폴더 · 사내 git 저장소를 <code>APP_DOCS_PROFILES</code> 로 지정 — 팀 전체가 같은 양식을 씀</dd>
+          <dt>책에서 고름</dt><dd><code>delivery.profile: gaon</code> (경로가 아니라 이름)</dd>
+          <dt>빌드 때 바꿔 끼움</dt><dd>같은 제품을 여러 고객에게 낼 때 원본 하나로</dd>
+        </dl>
+<pre class="cli">node scripts/profile.mjs list
+node scripts/profile.mjs import gaon --from 가온시_산출물_표준양식.dotx
+node scripts/profile.mjs show gaon          <span class="c"># 4층 병합 결과</span>
+node scripts/build.mjs docs/design --profile solbit --format pdf,xlsx</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-web">
+    <div class="vh"><span class="num">1</span><h2>웹북 (HTML)</h2><p>상단에 고객 로고 · 수행사 로고 · 보안 표시. 색 · 글꼴은 프로필 토큰.</p></div>
+    <div class="wb">
+      <div class="wb-top">
+        <div class="wb-brand" id="wb-brand"></div>
+        <div class="wb-search">검색 (Ctrl K)</div>
+        <span class="sec-pill" id="wb-sec"></span>
+        <div class="wb-by" id="wb-by"></div>
+      </div>
+      <div class="wb-body">
+        <nav class="wb-side" aria-label="페이지 트리">
+          <div class="part">시작하기</div><a>한눈에 보기</a><a>문서 정보 · 개정 이력</a>
+          <div class="part">요구사항 정의</div><a>액터와 유스케이스</a><a class="cur">기능 요구사항</a><a>비기능 요구사항</a><a>제약과 확정 사항</a>
+          <div class="part">부록</div><a>용어 사전</a>
+        </nav>
+        <div class="wb-main">
+          <h3>기능 요구사항</h3>
+          <div class="wb-meta" id="wb-meta"></div>
+          <p>시스템이 해야 하는 일을 한 줄에 하나씩, 확인할 수 있게 적음. 우선순위는 Must · Should · Could.</p>
+          <table class="dt" id="wb-req"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-pdf">
+    <div class="vh"><span class="num">2</span><h2>PDF 지면 (A4)</h2><p>웹북의 인쇄 전용 판. 표지 → 문서 정보 · 결재 → 개정 이력 → 목차 → 본문. 이 페이지를 인쇄하면 이 지면만 A4 로 나옴.</p></div>
+    <div class="sheets" id="sheets"></div>
+  </section>
+
+  <section class="view" id="v-xlsx">
+    <div class="vh"><span class="num">3</span><h2>XLSX</h2><p>표 중심 산출물(요구사항 · 추적표 · 테이블 정의 등). 표지 시트 + 표마다 시트, 머리 행 색 · 글꼴은 프로필.</p></div>
+    <div class="xl">
+      <div class="xl-bar"><span class="fx">fx</span><span id="xl-fx"></span></div>
+      <div class="xl-grid" id="xl-grid"></div>
+      <div class="xl-tabs" role="tablist" id="xl-tabs">
+        <button role="tab" data-s="cover">표지</button>
+        <button role="tab" data-s="rev">개정 이력</button>
+        <button role="tab" data-s="req">기능 요구사항</button>
+      </div>
+    </div>
+    <div class="xl-foot" id="xl-foot"></div>
+  </section>
+
+  <section class="view" id="v-import">
+    <div class="vh"><span class="num">4</span><h2>고객 템플릿 가져오기 (DOCX · XLSX)</h2><p>새 고객사 등록 = 받은 양식에서 프로필 초안을 뽑아 사람이 확인한 뒤 보관함에 넣음. 예: 가온시청 산출물 표준 양식(.dotx).</p></div>
+    <div class="imp">
+      <div class="card">
+        <h3><span class="file">DOTX</span> 가온시_산출물_표준양식.dotx 에서 읽은 값</h3>
+        <dl class="kv">
+          <dt>색 (theme1.xml)</dt><dd><span class="sw" style="background:#163d7a"></span>#163D7A 주 색 · <span class="sw" style="background:#c8a24a"></span>#C8A24A 강조 · <span class="sw" style="background:#7fa7d9"></span>#7FA7D9 보조</dd>
+          <dt>글꼴 (styles.xml)</dt><dd>본문 · 제목 「맑은 고딕」, 표 9pt</dd>
+          <dt>용지 (sectPr)</dt><dd>A4 세로, 여백 위 20 · 아래 15 · 왼쪽 20 · 오른쪽 20 mm</dd>
+          <dt>머리말</dt><dd>그림 1개(가온시청 CI) · 텍스트 「대외비」 가운데 · 빨간색</dd>
+          <dt>꼬리말</dt><dd>「가온시청」 왼쪽 · 쪽 번호 필드 <code>- PAGE -</code> 가운데</dd>
+          <dt>스타일</dt><dd>제목 1 → <code>h1</code> · 제목 2 → <code>h2</code> · 표 스타일 「가온 기본표」 → 문서 표</dd>
+          <dt>표지 (첫 쪽)</dt><dd>CI 왼쪽 위 · 주 색 띠 · 문서 정보 표 · 날짜 · 발주기관/수행사 → <code>cover.layout: band</code> 에 가장 가까움</dd>
+        </dl>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="card">
+        <h3>프로필 초안 · 확인 목록 <span class="tag">사용자가 확인</span></h3>
+        <ul class="check">
+          <li class="ok">주 색 · 강조색 · 글꼴 · 용지 · 여백 → <code>gaon/profile.yml</code></li>
+          <li class="ok">CI 그림 → <code>gaon/ci.svg</code> (PNG 면 투명 배경 · 300dpi 이상 확인)</li>
+          <li class="ok">머리말 · 꼬리말 칸 → <code>header</code> · <code>footer</code></li>
+          <li class="warn">보조색 #7FA7D9 는 흰 바탕 글자로 명암비 2.4 — 링크 · 표 머리 글자에 못 씀. 글자용 <code>#3F6FB0</code>(4.9) 제안<span class="tag w">경고</span></li>
+          <li class="warn">「맑은 고딕」은 내장 불가 글꼴 — PDF 는 시스템 글꼴로 그림, HTML 은 없으면 Pretendard 로 대체<span class="tag w">경고</span></li>
+          <li>고객 CI 사용 범위 — 이 고객에게 내는 산출물에만 쓰는지 확인</li>
+          <li>표지 틀 — <code>band</code> 로 맞출지, 양식 첫 쪽을 그대로 쓸지(DOCX 는 원본 유지)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="flow">
+      <div><b>DOCX 내보내기</b>고객 .dotx 가 있으면 그 파일의 스타일 · 머리말 · 꼬리말 · 표지를 <u>그대로 두고</u> 본문과 빈칸만 채움. 없으면 프로필 토큰으로 만듦.</div>
+      <div><b>XLSX 내보내기</b>고객 .xlsx 양식이 있으면 머리 행 · 열 너비 · 표지 시트를 본뜸. 없으면 토큰으로.</div>
+      <div><b>PDF · HTML</b>프로필 토큰 · 로고 · 표지 틀로 그림. PDF 양식만 받았으면 에이전트가 보고 값을 옮겨 적음.</div>
+      <div><b>HWPX (선택)</b>공공 사업에서 필요할 때. 같은 프로필, 고객 .hwpx 양식이 있으면 원본 유지 방식.</div>
+    </div>
+  </section>
+
+  <section class="view" id="v-src">
+    <div class="vh"><span class="num">5</span><h2>프로필 원본과 최종 값</h2><p>층마다 바꿀 값만 적음. 고객 로고 · 양식은 공개 저장소 · 스킬 폴더 밖, 보관함(개인 또는 팀 공유 폴더)에 둠.</p></div>
+    <div class="src" id="src"></div>
+    <div class="final"><table id="final"></table></div>
+  </section>
+
+  </div>
+</main>
+
+<script>
+/* ── 가상 로고 (SVG) ── */
+const LOGO = {
+  gaon: (h = 34) => `<svg height="${h}" viewBox="0 0 132 40" role="img" aria-label="가온시청 로고"><circle cx="20" cy="20" r="18" fill="#163d7a"/><circle cx="25" cy="13" r="4.2" fill="#c8a24a"/><path d="M5 29 L14 18 L19 23 L25 15 L35 29 Z" fill="#fff"/><text x="44" y="23" font-size="17" font-weight="800" fill="#163d7a" font-family="Malgun Gothic, Pretendard Variable, sans-serif">가온시청</text><text x="45" y="35" font-size="6.6" font-weight="700" letter-spacing="2.2" fill="#163d7a" font-family="Pretendard Variable, sans-serif">GAON CITY</text></svg>`,
+  solbit: (h = 34) => `<svg height="${h}" viewBox="0 0 150 40" role="img" aria-label="솔빛물류 로고"><rect x="2" y="3" width="34" height="34" rx="8" fill="#e8641c"/><path d="M10 25 L19 11 L28 25 Z" fill="none" stroke="#fff" stroke-width="3.4" stroke-linejoin="round"/><rect x="10" y="27" width="18" height="3.4" rx="1.5" fill="#fff"/><text x="44" y="23" font-size="17" font-weight="800" fill="#2b2b2b" font-family="Pretendard Variable, sans-serif">솔빛물류</text><text x="45" y="35" font-size="6.2" font-weight="700" letter-spacing="1.6" fill="#e8641c" font-family="Pretendard Variable, sans-serif">SOLBIT LOGISTICS</text></svg>`,
+  dodam: (h = 30) => `<svg height="${h}" viewBox="0 0 138 40" role="img" aria-label="도담소프트 로고"><rect x="2" y="3" width="34" height="34" rx="10" fill="#1f6f78"/><path d="M12 11 h7 a9 9 0 0 1 0 18 h-7 Z" fill="none" stroke="#fff" stroke-width="3.6"/><circle cx="27.5" cy="12" r="2.6" fill="#8fd3cf"/><text x="44" y="23" font-size="16" font-weight="800" fill="#17393d" font-family="Pretendard Variable, sans-serif">도담소프트</text><text x="45" y="35" font-size="6.4" font-weight="700" letter-spacing="2" fill="#1f6f78" font-family="Pretendard Variable, sans-serif">DODAM SOFT</text></svg>`,
+};
+const PRET = `"Pretendard Variable", Pretendard, -apple-system, "Segoe UI", "Malgun Gothic", sans-serif`;
+const MALGUN = `"Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Pretendard Variable", sans-serif`;
+
+/* ── 책(원본) — 프로필과 무관하게 같음 ── */
+const BOOK = {
+  doc: "요구사항 정의서", docEn: "Software Requirements Specification", ver: "1.0", date: [2026, 12, 11], pages: 9,
+  req: [
+    ["REQ-F-001", "이용자는 온라인으로 예약을 신청할 수 있어야 함", "Must", "P0"],
+    ["REQ-F-002", "신청 시 첨부 파일을 올릴 수 있어야 함(최대 10개, 개당 20MB)", "Must", "P0"],
+    ["REQ-F-003", "담당자는 신청 건을 확인해 승인 · 반려할 수 있어야 함", "Must", "P0"],
+    ["REQ-F-004", "이용자는 처리 결과를 문자로 받아야 함", "Should", "P1"],
+    ["REQ-F-005", "담당자는 예약 현황을 달력으로 볼 수 있어야 함", "Should", "P1"],
+    ["REQ-F-006", "관리자는 예약 가능 시간 · 수량을 설정할 수 있어야 함", "Must", "P0"],
+    ["REQ-F-007", "담당자는 같은 시간대 신청을 묶어 한 번에 처리할 수 있어야 함", "Could", "P2"],
+  ],
+  rev: [
+    { v: "0.1", d: [2026, 11, 20], c: "최초 작성", why: "착수", a: "김도담", ap: "" },
+    { v: "0.9", d: [2026, 12, 1], c: "화면 · 데이터 요구사항 보완", why: "착수 보고 의견", a: "김도담", ap: "" },
+    { v: "1.0", d: [2026, 12, 11], c: "검토 의견 반영 · 확정", why: "1차 검토", a: "김도담", ap: "박승인" },
+  ],
+  toc: [[1, "1. 개요", 4], [2, "1.1 목적", 4], [2, "1.2 범위", 4], [1, "2. 기능 요구사항", 5], [1, "3. 비기능 요구사항", 7], [1, "4. 제약과 확정 사항", 8], [1, "부록 · 용어 사전", 9]],
+};
+
+/* ── 프로필 4종 (실제로는 1~4층을 병합한 결과) ── */
+const P = {
+  base: {
+    layers: [1, 4],
+    vars: { brand: "#3a5ccc", brandSoft: "#e9eefc", brandInk: "#3a5ccc", thBg: "#eef0f3", thInk: "#1b1f24", accent: "#3a5ccc", font: PRET, hdLine: "#d6dae0" },
+    customer: null, vendor: null, project: "통합 예약 시스템", docNo: null,
+    cover: "minimal", h4: "plain", approval: null,
+    revCols: [["버전", "v"], ["일자", "d"], ["내용", "c"]],
+    header: ["", "", "{doc} {ver}"], footer: ["", "{n}", ""], date: "YYYY-MM-DD", security: null, wm: "DRAFT",
+    info: [["문서", "{doc}"], ["버전", "{ver}"], ["작성일", "{date}"]],
+  },
+  vendor: {
+    layers: [1, 2, 4],
+    vars: { brand: "#1f6f78", brandSoft: "#e3f1f2", brandInk: "#17595f", thBg: "#1f6f78", thInk: "#ffffff", accent: "#1f6f78", font: PRET, hdLine: "#b9d4d6" },
+    customer: null, vendor: "dodam", project: "통합 예약 시스템 구축", docNo: "DD-2026-017-AN-RQ",
+    cover: "stripe", h4: "bar",
+    approval: { cols: ["작성", "검토", "승인"], org: ["도담소프트", "도담소프트", "도담소프트"], who: ["김도담", "이검토", "최팀장"] },
+    revCols: [["버전", "v"], ["일자", "d"], ["내용", "c"], ["작성자", "a"]],
+    header: ["@vendor", "", "{doc} v{ver}"], footer: ["도담소프트 주식회사", "", "{n} / {total}"], date: "YYYY.MM.DD", security: null, wm: "초안",
+    info: [["문서명", "{doc}"], ["문서번호", "{docNo}"], ["버전", "{ver}"], ["사업명", "{project}"], ["작성일", "{date}"], ["상태", "{status}"]],
+  },
+  gaon: {
+    layers: [1, 2, 3, 4],
+    vars: { brand: "#163d7a", brandSoft: "#e6edf8", brandInk: "#163d7a", thBg: "#163d7a", thInk: "#ffffff", accent: "#c8a24a", font: MALGUN, hdLine: "#9fb2d1" },
+    customer: "gaon", vendor: "dodam", project: "가온시 통합 예약 시스템 구축 사업", docNo: "GAON-RSV-AN-RQ-01",
+    cover: "band", h4: "line",
+    approval: { cols: ["작성", "검토", "승인"], org: ["도담소프트(주)", "도담소프트(주) PM", "가온시청 정보통신과"], who: ["김도담", "이검토", "박승인"] },
+    revCols: [["버전", "v"], ["개정일", "d"], ["개정 내용", "c"], ["개정 사유", "why"], ["작성자", "a"], ["승인자", "ap"]],
+    header: ["@customer {project}", "{security}", "{doc} v{ver}"], footer: ["가온시청", "- {n} -", "도담소프트(주)"],
+    date: "YYYY. MM. DD.", security: "대외비", wm: "초안",
+    info: [["문서명", "{doc}"], ["문서번호", "{docNo}"], ["버전", "{ver}"], ["사업명", "{project}"], ["발주기관", "가온시청 정보통신과"], ["수행사", "도담소프트 주식회사"], ["보안 등급", "{security}"], ["작성일", "{date}"]],
+  },
+  solbit: {
+    layers: [1, 2, 3, 4],
+    vars: { brand: "#e8641c", brandSoft: "#fdeee5", brandInk: "#b5470f", thBg: "#fdeee5", thInk: "#5a2306", accent: "#e8641c", font: PRET, hdLine: "#f2b893" },
+    customer: "solbit", vendor: "dodam", project: "솔빛물류 통합 예약 시스템 구축", docNo: "SBL-RSV-REQ-001",
+    cover: "classic", h4: "bar", approval: null,
+    revCols: [["Rev.", "v"], ["날짜", "d"], ["변경 내용", "c"], ["작성자", "a"]],
+    header: ["@customer", "", "{doc} · Rev. {ver}"], footer: ["© 솔빛물류(주) · 사내 한정", "", "{n} / {total}"],
+    date: "YYYY-MM-DD", security: null, tag: "사내 한정", wm: "DRAFT",
+    info: [["문서명", "{doc}"], ["문서번호", "{docNo}"], ["Rev.", "{ver}"], ["프로젝트", "{project}"], ["작성", "도담소프트(주) 김도담"], ["날짜", "{date}"]],
+  },
+};
+
+/* ── 프로필 원본(yml) 보기 ── */
+const SRC = {
+  base: `<span class="c"># app-docs 기본(assets/theme/default.yml)만 — 납품 프로필 없음</span>
+color: { brand: "#3a5ccc" }
+cover: { layout: minimal }
+front: [doc-info, revisions, toc]
+footer: { center: "{page}" }`,
+  vendor: `<span class="c"># 보관함/dodam/profile.yml — 우리 회사 공통 (보관함에 하나)</span>
+<span class="c"># 보관함 = ~/.app-docs/profiles/ 또는 APP_DOCS_PROFILES(팀 공유)</span>
+id: dodam
+role: vendor
+name: { ko: 도담소프트 주식회사, en: Dodam Soft Inc. }
+logo: { light: ./logo.svg, dark: ./logo-dark.svg }
+theme:
+  color: { brand: "#1f6f78", table-head: "#1f6f78" }
+page: { size: A4, margin: [20mm, 20mm, 18mm, 20mm] }
+number: "DD-{year}-{seq:03}-{phase}-{doc}"
+date: "YYYY.MM.DD"
+cover: { layout: stripe, logos: [vendor] }
+front:
+  - doc-info
+  - approval: { roles: [작성, 검토, 승인] }
+  - revisions: { columns: [버전, 일자, 내용, 작성자] }
+  - toc
+header: { left: "@vendor", right: "{doc} v{version}" }
+footer: { left: "{vendor.name}", right: "{page} / {pages}" }`,
+  gaon: `<span class="c"># 보관함/gaon/profile.yml — 고객 A (가져오기로 초안 → 확인)</span>
+id: gaon
+role: customer
+extends: dodam                 <span class="c"># 보관함의 우리 회사 프로필</span>
+name: { ko: 가온시청 }
+logo: { light: ./ci.svg }
+template: { docx: ./가온시_산출물_표준양식.dotx }
+theme:
+  color: { brand: "#163d7a", brand-soft: "#e6edf8",
+           accent: "#c8a24a", table-head: "#163d7a" }
+  font: { body: { family: "맑은 고딕", source: system } }
+page: { margin: [20mm, 20mm, 15mm, 20mm] }
+number: "GAON-{project}-{phase}-{doc}-{seq:02}"
+date: "YYYY. MM. DD."
+security: { label: 대외비, color: "#c00000",
+            where: [cover-top, header-center] }
+cover: { layout: band, logos: [customer, vendor] }
+front:
+  - doc-info: { rows: [문서명, 문서번호, 버전, 사업명,
+                       발주기관, 수행사, 보안 등급, 작성일] }
+  - approval: { roles: [작성, 검토, 승인],
+                fields: [소속, 성명, 서명, 일자] }
+  - revisions: { columns: [버전, 개정일, 개정 내용,
+                           개정 사유, 작성자, 승인자] }
+  - toc
+header: { left: "@customer {project}",
+          center: "{security}", right: "{doc} v{version}" }
+footer: { left: "{customer.name}", center: "- {page} -",
+          right: "{vendor.short}" }`,
+  solbit: `<span class="c"># 보관함/solbit/profile.yml — 고객 B (민간, 결재란 없음)</span>
+id: solbit
+role: customer
+extends: dodam
+name: { ko: 솔빛물류(주) }
+logo: { light: ./logo.svg }
+theme:
+  color: { brand: "#e8641c", brand-ink: "#b5470f",   <span class="c"># 글자용 진한 판(명암비)</span>
+           table-head: "#fdeee5", on-table-head: "#5a2306" }
+number: "SBL-{project}-{doc}-{seq:03}"
+date: "YYYY-MM-DD"
+label: 사내 한정
+cover: { layout: classic, logos: [customer, vendor] }
+front:
+  - doc-info
+  - revisions: { columns: [Rev., 날짜, 변경 내용, 작성자] }
+  - toc                       <span class="c"># approval 없음 → 결재란 빠짐</span>
+header: { left: "@customer", right: "{doc} · Rev. {version}" }
+footer: { left: "© {customer.name} · 사내 한정",
+          right: "{page} / {pages}" }
+watermark: { draft: DRAFT }`,
+};
+const BOOKSRC = (k) => `<span class="c"># docs/design/book.yml — 책(4층). 프로필만 바꿔 끼움</span>
+delivery:
+  profile: ${k === "base" ? "<span class=\"c\"># (없음)</span>" : k === "vendor" ? "dodam" : k}   <span class="c"># 보관함 이름. 빌드 때 --profile 로 바꿔 끼움</span>
+  project: { name: ${P[k].project}, code: RSV }
+  phase: AN                   <span class="c"># 분석 단계</span>
+  status: draft | final
+  deliverables:
+    - { doc: RQ, title: 요구사항 정의서,
+        parts: [10-requirements], formats: [pdf, docx, xlsx] }
+    - { doc: SC, title: 화면 설계서,
+        parts: [30-screens, 70-visual], formats: [pdf, pptx] }
+    - { doc: TB, title: 테이블 정의서,
+        parts: [40-data], formats: [xlsx, pdf] }
+  people: { 작성: 김도담, 검토: 이검토, 승인: 박승인 }
+  revisions:
+    - { version: "0.1", date: 2026-11-20, change: 최초 작성 }
+    - { version: "0.9", date: 2026-12-01, change: 화면 · 데이터 요구사항 보완,
+        reason: 착수 보고 의견 }
+    - { version: "1.0", date: 2026-12-11, change: 검토 의견 반영 · 확정,
+        approver: 박승인 }`;
+const FINAL = {
+  base: [["브랜드 색", "#3a5ccc", 1], ["글꼴", "Pretendard (내장)", 1], ["표지", "minimal · 제품 글자 로고", 1], ["앞쪽 지면", "문서 정보 · 개정 이력 · 목차", 1], ["머리말 / 꼬리말", "오른쪽 문서명 / 가운데 쪽 번호", 1], ["날짜", "2026-12-11", 1], ["개정 이력 행", "3개", 4]],
+  vendor: [["브랜드 색", "#1f6f78", 2], ["글꼴", "Pretendard (내장)", 1], ["로고", "도담소프트", 2], ["표지", "stripe", 2], ["문서번호", "DD-2026-017-AN-RQ", 2], ["결재란", "작성 · 검토 · 승인 (사내)", 2], ["용지 · 여백", "A4 · 20/20/18/20mm", 2], ["날짜", "2026.12.11", 2], ["사업명 · 개정 이력", "book.yml", 4]],
+  gaon: [["브랜드 색", "#163d7a · 강조 #c8a24a", 3], ["글꼴", "맑은 고딕 (시스템, 내장 안 함)", 3], ["로고", "가온시청(표지 · 머리말 · 웹북) + 도담소프트(표지 · 웹북)", 3], ["표지", "band", 3], ["문서번호", "GAON-RSV-AN-RQ-01", 3], ["보안 표시", "대외비 — 표지 위 · 머리말 가운데", 3], ["결재란", "소속 · 성명 · 서명 · 일자", 3], ["용지 · 여백", "A4(2층) · 20/20/15/20mm(3층)", 3], ["날짜", "2026. 12. 11.", 3], ["사업명 · 개정 이력", "book.yml", 4]],
+  solbit: [["브랜드 색", "#e8641c · 글자용 #b5470f", 3], ["글꼴", "Pretendard (2층 → 1층)", 1], ["로고", "솔빛물류 + 도담소프트(표지)", 3], ["표지", "classic", 3], ["문서번호", "SBL-RSV-REQ-001", 3], ["결재란", "없음", 3], ["용지 · 여백", "A4 · 20/20/18/20mm", 2], ["날짜", "2026-12-11", 3], ["사업명 · 개정 이력", "book.yml", 4]],
+};
+
+/* ── 도우미 ── */
+const e = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const fmtDate = (d, f) => f.replace("YYYY", d[0]).replace("MM", pad(d[1])).replace("DD", pad(d[2]));
+let cur = "gaon";
+
+function fill(tpl, p, n) {
+  const map = { doc: BOOK.doc, ver: BOOK.ver, date: fmtDate(BOOK.date, p.date), docNo: p.docNo || "—", project: p.project, security: p.security || "—", status: document.getElementById("chk-draft").checked ? "초안" : "확정", n: n ?? "", total: BOOK.pages };
+  let out = e(tpl).replace(/\{(\w+)\}/g, (_, k) => (k === "security" && p.security ? `<span class="sec">${e(p.security)}</span>` : e(map[k] ?? "")));
+  out = out.replace("@customer", p.customer ? LOGO[p.customer](18) : "").replace("@vendor", p.vendor ? LOGO[p.vendor](17) : "");
+  return out;
+}
+const hf = (p, n) => `<div class="hd">${p.header.map((t) => `<div>${fill(t, p, n)}</div>`).join("")}</div><div class="ft">${p.footer.map((t) => `<div>${fill(t, p, n)}</div>`).join("")}</div>`;
+const wm = (p) => `<div class="wm" aria-hidden="true"><span>${e(p.wm)}</span></div>`;
+const reqTable = (rows) => `<thead><tr><th>ID</th><th>요구사항</th><th class="c">우선순위</th><th class="c">단계</th></tr></thead><tbody>${rows.map((r) => `<tr><td class="id">${r[0]}</td><td>${e(r[1])}</td><td class="c">${r[2]}</td><td class="c">${r[3]}</td></tr>`).join("")}</tbody>`;
+const infoTable = (p) => `<table class="dt lbl"><tbody>${p.info.map(([k, v]) => `<tr><td class="k">${e(k)}</td><td>${fill(v, p)}</td></tr>`).join("")}</tbody></table>`;
+
+function cover(p) {
+  const date = fmtDate(BOOK.date, p.date);
+  const sec = p.security ? `<div class="c-sec"><span>${e(p.security)}</span></div>` : "";
+  if (p.cover === "band") return `<div class="sheet cover cv-band">${sec}
+    <div class="c-logo">${LOGO[p.customer](40)}</div>
+    <div class="c-bandbox"><div class="c-proj">${e(p.project)}</div><div class="c-title">${e(BOOK.doc)}</div><div class="c-en">${e(BOOK.docEn)}</div></div>
+    <div class="c-meta"><table class="dt lbl"><tbody><tr><td class="k">문서번호</td><td>${e(p.docNo)}</td></tr><tr><td class="k">버전</td><td>${BOOK.ver}</td></tr><tr><td class="k">보안 등급</td><td>${e(p.security)}</td></tr></tbody></table></div>
+    <div class="c-date">${e(date.slice(0, 10).replace(/\s*\d+\.$/, ""))}</div>
+    <div class="c-foot"><div><small>발주기관</small><b style="font-size:13px">가온시청</b></div><div style="text-align:right"><small>수행사</small>${LOGO[p.vendor](26)}</div></div></div>`;
+  if (p.cover === "classic") return `<div class="sheet cover cv-classic">
+    <div class="c-tag">${e(p.tag || "")}</div><div class="c-logo">${LOGO[p.customer](36)}</div>
+    <div class="c-mid"><div class="c-proj">${e(p.project)}</div><div class="c-title">${e(BOOK.doc)}</div><div class="c-en">${e(BOOK.docEn.toUpperCase())}</div></div>
+    <div class="c-meta">문서번호 ${e(p.docNo)}<br>Rev. ${BOOK.ver} · ${e(date)}</div>
+    <div class="c-by"><small>제출</small>${LOGO[p.vendor](28)}</div></div>`;
+  if (p.cover === "stripe") return `<div class="sheet cover cv-stripe">
+    <div class="c-logo">${LOGO[p.vendor](34)}</div>
+    <div class="c-mid"><div class="c-proj">${e(p.project)}</div><div class="c-title">${e(BOOK.doc)}</div><div class="c-en">${e(BOOK.docEn)}</div></div>
+    <div class="c-meta"><table class="dt lbl"><tbody><tr><td class="k">문서번호</td><td>${e(p.docNo)}</td></tr><tr><td class="k">버전</td><td>${BOOK.ver}</td></tr><tr><td class="k">작성일</td><td>${e(date)}</td></tr></tbody></table></div></div>`;
+  return `<div class="sheet cover cv-minimal"><div class="c-mid"><span class="letter">통</span><div class="c-title">${e(BOOK.doc)}</div><div class="c-en">${e(p.project)} · ${BOOK.ver} · ${e(date)}</div></div></div>`;
+}
+
+function render() {
+  const p = P[cur];
+  const scope = document.getElementById("scope");
+  const v = p.vars;
+  Object.entries({ "--brand": v.brand, "--brand-soft": v.brandSoft, "--brand-ink": v.brandInk, "--th-bg": v.thBg, "--th-ink": v.thInk, "--accent": v.accent, "--doc-font": v.font, "--hd-line": v.hdLine }).forEach(([k, val]) => scope.style.setProperty(k, val));
+  scope.classList.toggle("draft", document.getElementById("chk-draft").checked);
+  document.querySelectorAll("#layers .layer").forEach((el) => { const on = p.layers.includes(+el.dataset.l); el.classList.toggle("on", on); el.classList.toggle("off", !on); });
+  const date = fmtDate(BOOK.date, p.date);
+
+  /* 웹북 */
+  document.getElementById("wb-brand").innerHTML = (p.customer ? LOGO[p.customer](30) : p.vendor ? LOGO[p.vendor](28) : `<span class="letter" style="width:30px;height:30px;font-size:15px;border-radius:8px">통</span><span>통합 예약 시스템</span>`) + `<span class="kind">${e(BOOK.doc)}</span>`;
+  const sec = document.getElementById("wb-sec"); sec.textContent = p.security || p.tag || ""; sec.hidden = !(p.security || p.tag);
+  sec.style.setProperty("--sec", p.security ? "#c00000" : v.brandInk);
+  document.getElementById("wb-by").innerHTML = p.customer ? `<span>수행</span>${LOGO[p.vendor](22)}` : "";
+  document.getElementById("wb-by").hidden = !p.customer;
+  document.getElementById("wb-meta").innerHTML = [p.docNo, "v" + BOOK.ver, date].filter(Boolean).map((t) => `<span>${e(t)}</span>`).join("<span>·</span>");
+  document.getElementById("wb-req").innerHTML = reqTable(BOOK.req.slice(0, 5));
+
+  /* PDF 지면 */
+  const sheets = [];
+  sheets.push([cover(p), "표지 — " + p.cover]);
+  const appr = p.approval ? `<h5>결재</h5><table class="dt"><thead><tr><th class="c" style="width:16%">구분</th>${p.approval.cols.map((c) => `<th class="c">${c}</th>`).join("")}</tr></thead><tbody>
+      <tr><td class="c" style="background:var(--brand-soft);font-weight:700">소속</td>${p.approval.org.map((o) => `<td class="c">${e(o)}</td>`).join("")}</tr>
+      <tr><td class="c" style="background:var(--brand-soft);font-weight:700">성명</td>${p.approval.who.map((o) => `<td class="c">${e(o)}</td>`).join("")}</tr>
+      <tr><td class="c" style="background:var(--brand-soft);font-weight:700">서명</td>${p.approval.cols.map(() => `<td class="sign"></td>`).join("")}</tr>
+      <tr><td class="c" style="background:var(--brand-soft);font-weight:700">일자</td>${p.approval.cols.map((_, i) => `<td class="c">${i === 0 ? e(date) : ""}</td>`).join("")}</tr></tbody></table>` : "";
+  sheets.push([`<div class="sheet">${hf(p, 1)}${wm(p)}<div class="body"><h4 class="${p.h4}">문서 정보</h4>${infoTable(p)}${appr}
+      ${p.approval ? "" : `<div class="mock-note">목업 설명 — 이 프로필은 결재란을 쓰지 않음(<code>front</code> 에 <code>approval</code> 없음). 실제 결과물에는 이 상자가 없음.</div>`}</div></div>`, p.approval ? "문서 정보 · 결재" : "문서 정보 (결재란 없음)"]);
+  sheets.push([`<div class="sheet">${hf(p, 2)}${wm(p)}<div class="body"><h4 class="${p.h4}">개정 이력</h4><table class="dt"><thead><tr>${p.revCols.map(([h]) => `<th>${e(h)}</th>`).join("")}</tr></thead><tbody>
+      ${BOOK.rev.map((r) => `<tr>${p.revCols.map(([, k]) => `<td${k === "v" ? ' class="c"' : ""} style="white-space:${k === "d" ? "nowrap" : "normal"}">${k === "d" ? e(fmtDate(r.d, p.date)) : e(r[k])}</td>`).join("")}</tr>`).join("")}
+      ${Array.from({ length: 4 }, () => `<tr>${p.revCols.map(() => "<td>&nbsp;</td>").join("")}</tr>`).join("")}</tbody></table></div></div>`, "개정 이력 — 열은 프로필"]);
+  sheets.push([`<div class="sheet">${hf(p, 3)}${wm(p)}<div class="body"><h4 class="${p.h4}">목차</h4>${BOOK.toc.map(([l, t, n]) => `<div class="toc-row l${l}">${l === 1 ? `<b>${e(t)}</b>` : e(t)}<span class="dots"></span><span>${n}</span></div>`).join("")}</div></div>`, "목차 — 쪽 번호 자동"]);
+  sheets.push([`<div class="sheet">${hf(p, 5)}${wm(p)}<div class="body"><h4 class="${p.h4}">2. 기능 요구사항</h4><p>시스템이 해야 하는 일을 한 줄에 하나씩, 확인할 수 있게 적음. 우선순위는 Must · Should · Could, 단계는 P0(첫 출시)부터.</p>
+      <table class="dt">${reqTable(BOOK.req)}</table><div class="note-box"><b>참고</b> — 각 요구사항이 어느 기능 · 화면에서 구현되는지는 「기능 정의 › 추적표」에 있음.</div></div></div>`, "본문 — 머리말 · 꼬리말 · 표 색"]);
+  document.getElementById("sheets").innerHTML = sheets.map(([h, cap]) => `<div>${h}<div class="sheet-cap">${e(cap)}</div></div>`).join("");
+
+  renderXl();
+  renderReg();
+  /* 프로필 원본 */
+  const vendorSrc = cur === "gaon" || cur === "solbit" ? `<div class="card"><h3>2층 · 우리 회사 <span class="path">profiles/dodam</span></h3><pre>${SRC.vendor}</pre></div>` : "";
+  document.getElementById("src").innerHTML = `<div class="card ${cur === "base" ? "none" : ""}"><h3>${cur === "base" ? "1층 · 기본" : cur === "vendor" ? "2층 · 우리 회사" : "3층 · 고객"} <span class="path">${cur === "base" ? "assets/theme" : cur === "vendor" ? "profiles/dodam" : "profiles/" + cur}</span></h3><pre>${SRC[cur]}</pre></div>${vendorSrc}<div class="card"><h3>4층 · 책 <span class="path">book.yml</span></h3><pre>${BOOKSRC(cur)}</pre></div>`;
+  const LN = { 1: "1층 기본", 2: "2층 우리 회사", 3: "3층 고객", 4: "4층 책" };
+  document.getElementById("final").innerHTML = `<thead><tr><th>항목</th><th>최종 값</th><th>정한 층</th></tr></thead><tbody>${FINAL[cur].map(([k, val, l]) => `<tr><td>${e(k)}</td><td>${e(val)}</td><td><span class="lay L${l}">${LN[l]}</span></td></tr>`).join("")}</tbody>`;
+}
+
+/* ── 보관함 카드 ── */
+const REG = [
+  { key: "vendor", id: "dodam", role: "우리 회사", v: true, logo: () => LOGO.dodam(28), name: "도담소프트 주식회사", sw: ["#1f6f78", "#e3f1f2", "#8fd3cf"], meta: "모든 고객 프로필의 바탕(extends) · 문서번호 · 용지 · 결재란 기본" },
+  { key: "gaon", id: "gaon", role: "고객 · 공공", logo: () => LOGO.gaon(30), name: "가온시청", sw: ["#163d7a", "#c8a24a", "#e6edf8"], meta: "양식 .dotx · 대외비 · 결재란 4행<br>책 2권에서 사용 · 마지막 빌드 2026-12-11" },
+  { key: "solbit", id: "solbit", role: "고객 · 민간", logo: () => LOGO.solbit(30), name: "솔빛물류(주)", sw: ["#e8641c", "#b5470f", "#fdeee5"], meta: "양식 .xlsx + CI 안내 PDF · 결재란 없음<br>책 1권에서 사용 · 마지막 빌드 2026-11-28" },
+  { key: null, id: "haram-edu", role: "고객 · 공공", logo: () => `<b style="color:#3b6e2f">하람교육청</b>`, name: "하람교육청 (가상)", sw: ["#3b6e2f", "#e7f1e4", "#d9a520"], meta: "양식 .hwpx · 등록만 됨(이 목업에서는 미리보기 없음)", dim: true },
+  { key: null, id: "dasom-med", role: "고객 · 민간", logo: () => `<b style="color:#6b3fa0">다솜의료재단</b>`, name: "다솜의료재단 (가상)", sw: ["#6b3fa0", "#f1ebfb", "#2f8a5b"], meta: "양식 없음 — CI 색 · 로고만 등록(나머지는 우리 회사 값)", dim: true },
+];
+function renderReg() {
+  document.getElementById("reg-list").innerHTML = REG.map((r) => `<button class="pc${r.dim ? " dim" : ""}" ${r.key ? `data-p="${r.key}" aria-pressed="${r.key === cur}"` : 'aria-disabled="true"'}>
+    <span class="pc-role${r.v ? " v" : ""}">${r.role}</span>
+    <span class="pc-top">${r.logo()}<span class="sws">${r.sw.map((c) => `<i style="background:${c}"></i>`).join("")}</span></span>
+    <span class="pc-name">${e(r.name)} <code>${r.id}</code></span><span class="pc-meta">${r.meta}</span></button>`).join("");
+}
+document.getElementById("reg-list").addEventListener("click", (ev) => { const b = ev.target.closest("button[data-p]"); if (!b) return; cur = b.dataset.p; press("seg-profile", "p", cur); render(); history.replaceState(null, "", `?p=${cur}&v=${view}`); });
+
+let xlSheet = "cover";
+function renderXl() {
+  const p = P[cur];
+  const date = fmtDate(BOOK.date, p.date);
+  const cols = ["A", "B", "C", "D", "E", "F"];
+  const widths = [34, 120, 300, 90, 70, 110];
+  const head = `<tr><th class="hdr"></th>${cols.map((c, i) => `<th class="hdr" style="width:${widths[i]}px">${c}</th>`).join("")}</tr>`;
+  let rows = [];
+  const row = (n, cells, cls = "") => `<tr class="${cls}"><td class="rn">${n}</td>${cells}</tr>`;
+  if (xlSheet === "cover") {
+    const logo = p.customer ? LOGO[p.customer](30) : p.vendor ? LOGO[p.vendor](28) : `<span class="letter" style="width:28px;height:28px;font-size:14px;border-radius:7px">통</span>`;
+    rows = [
+      row(1, `<td></td><td colspan="5"></td>`),
+      row(2, `<td></td><td colspan="5" style="height:44px">${logo}</td>`),
+      row(3, `<td></td><td colspan="5"></td>`),
+      row(4, `<td></td><td colspan="5" class="big">${e(BOOK.doc)}</td>`),
+      row(5, `<td></td><td colspan="5" style="color:#7a838e">${e(p.project)}</td>`),
+      row(6, `<td></td><td colspan="5"></td>`),
+      ...p.info.map(([k, v], i) => row(7 + i, `<td></td><td class="k">${e(k)}</td><td colspan="4">${fill(v, p)}</td>`)),
+    ];
+    document.getElementById("xl-fx").textContent = BOOK.doc;
+  } else if (xlSheet === "rev") {
+    rows = [row(1, `<td></td><td colspan="5" style="font-weight:800">개정 이력</td>`), row(2, `<td></td>${p.revCols.slice(0, 5).map(([h]) => `<td class="th">${e(h)}</td>`).join("")}${"<td></td>".repeat(Math.max(0, 5 - p.revCols.length))}`, "freeze"),
+      ...BOOK.rev.map((r, i) => row(3 + i, `<td></td>${p.revCols.slice(0, 5).map(([, k]) => `<td>${k === "d" ? e(fmtDate(r.d, p.date)) : e(r[k])}</td>`).join("")}${"<td></td>".repeat(Math.max(0, 5 - p.revCols.length))}`))];
+    document.getElementById("xl-fx").textContent = "개정 이력";
+  } else {
+    rows = [
+      row(1, `<td></td><td colspan="5" style="font-weight:800">기능 요구사항 <span style="font-weight:400;color:#7a838e">· ${e(p.docNo || BOOK.doc)} · v${BOOK.ver}</span></td>`),
+      row(2, `<td></td><td class="th">ID</td><td class="th">요구사항</td><td class="th">우선순위</td><td class="th">단계</td><td class="th">출처</td>`, "freeze"),
+      ...BOOK.req.map((r, i) => row(3 + i, `<td></td><td class="idc">${r[0]}</td><td>${e(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td><td style="color:#7a838e">구상 인터뷰</td>`)),
+    ];
+    document.getElementById("xl-fx").textContent = "REQ-F-001";
+  }
+  document.getElementById("xl-grid").innerHTML = `<table>${head}${rows.join("")}</table>`;
+  document.querySelectorAll("#xl-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.s === xlSheet));
+  document.getElementById("xl-foot").textContent = `글꼴: ${p.vars.font.split(",")[0].replace(/"/g, "")} · 머리 행 고정 · 자동 필터 · 인쇄 설정(머리말 / 꼬리말 · 반복 행)은 PDF 와 같은 프로필 값 · 날짜 형식 ${date}`;
+}
+
+/* ── 조작 ── */
+function press(groupId, attr, val) { document.querySelectorAll(`#${groupId} button`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === val)); }
+document.getElementById("seg-profile").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; cur = b.dataset.p; press("seg-profile", "p", cur); render(); history.replaceState(null, "", `?p=${cur}&v=${view}`); });
+let view = "all";
+function setView(v) { view = v; press("seg-view", "v", v); document.querySelectorAll("section.view").forEach((s) => (s.hidden = !(v === "all" || s.id === "v-" + v))); }
+document.getElementById("seg-view").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; setView(b.dataset.v); history.replaceState(null, "", `?p=${cur}&v=${view}`); });
+document.getElementById("chk-draft").addEventListener("change", render);
+document.getElementById("xl-tabs").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (!b) return; xlSheet = b.dataset.s; renderXl(); });
+
+const q = new URLSearchParams(location.search);
+if (P[q.get("p")]) cur = q.get("p");
+if (q.get("draft") === "1") document.getElementById("chk-draft").checked = true;
+if (q.get("xl")) xlSheet = q.get("xl");
+press("seg-profile", "p", cur);
+setView(["all", "reg", "web", "pdf", "xlsx", "import", "src"].includes(q.get("v")) ? q.get("v") : "all");
+render();
+</script>
+</body>
+</html>
