@@ -9,6 +9,13 @@
       "description": "App manual (users · operators), developer handover and product design documents as single-file interactive HTML web books, branded per customer with delivery profiles.",
       "category": "documentation",
       "tags": ["docs", "manual", "handover", "design-document", "screenshots"]
+    },
+    {
+      "name": "mock-interview",
+      "source": "./skills/mock-interview",
+      "description": "Resume-based mock technical / job interview with quote-based coaching: experience and concept-depth questions linked by follow-ups, feedback on accuracy, flow and word choice, and a report with a per-technology depth map.",
+      "category": "productivity",
+      "tags": ["interview", "career", "resume", "coaching", "korean"]
     }
   ]
 }
