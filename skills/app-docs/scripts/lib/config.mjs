@@ -1,4 +1,4 @@
-// 설정 읽기: book.yml + 테마 병합(기본 → 납품 프로필[우리 회사 → 고객] → 조직 테마 extends → book.yml theme).
+// 설정 읽기: book.yml + 테마 병합(기본 → 조직 테마 extends → 납품 프로필[우리 회사 → 고객] → book.yml 에 직접 적은 theme 값).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,9 +44,9 @@ export function loc(v, lang, fallbackLang) {
 }
 
 // 테마 파일 체인 해석 — extends 는 그 파일 기준 상대 경로, 여러 단계 가능(순환 금지)
-// profileThemes: 기본 바로 위에 끼우는 납품 프로필 테마(경로는 이미 절대 경로)
+// profileThemes: 조직 테마 위 · 책 값 아래에 끼우는 납품 프로필 테마(경로는 이미 절대 경로)
 export function resolveTheme(bookTheme, bookDir, profileThemes = []) {
-  const layers = [readYaml(path.join(ASSETS, "theme", "default.yml")), ...profileThemes];
+  const layers = [readYaml(path.join(ASSETS, "theme", "default.yml"))];
   const chain = [];
   const seen = new Set();
   let ext = bookTheme && bookTheme.extends, base = bookDir;
@@ -59,8 +59,10 @@ export function resolveTheme(bookTheme, bookDir, profileThemes = []) {
     chain.unshift({ file, theme: t });
     ext = t.extends; base = path.dirname(file);
   }
+  // 조직 테마(우리 회사 공통)는 납품 프로필 아래 — 고객 프로필의 색 · 로고가 이겨야 함. 책에 직접 적은 값은 맨 위
   for (const c of chain) layers.push(withBase(c.theme, path.dirname(c.file)));
-  if (bookTheme) layers.push(withBase(bookTheme, bookDir));
+  layers.push(...profileThemes);
+  if (bookTheme) { const own = { ...bookTheme }; delete own.extends; layers.push(withBase(own, bookDir)); }
   const theme = deepMerge(...layers);
   delete theme.extends;
   return theme;

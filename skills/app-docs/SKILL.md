@@ -41,7 +41,7 @@ Always read `references/writing-style.md` (style rules are the most common failu
 | Design mode | `references/design-guide.md` — it has its own workflow (interview → outline → definitions → mockups → detailed design → independent review → confirm); steps 1–3 below do not apply |
 | Before capturing screens | `references/capture-guide.md` |
 | Before drawing a diagram | `references/diagram-guide.md` |
-| Document goes to a customer, or the user mentions a customer/company template, logo or CI | `references/delivery-profile.md` — profile registry (our company + many customers), pick one per book |
+| Document goes to a customer, or the user mentions a customer/company template, logo or CI, or needs a PDF / deliverable files | `references/delivery-profile.md` — profile registry (our company + many customers), pick one per book; §6 PDF export (cover, approval, revisions, TOC, header/footer, one file per deliverable) |
 | Before delivering | `references/qa-checklist.md` |
 | User wants slides | `references/deck-handoff.md` |
 
@@ -81,7 +81,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/verify.mjs <book>/dist/<file>.html --theme dark
 ```
 Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open a sample (at least: home, every page with a screen, glossary, one 390px page, one dark page) and look for what the checks cannot see — badges covering text, cramped diagrams, odd crops. Then go through `qa-checklist.md`.
 
-**6. ✋ Checkpoint 3 — deliver.** Report: files, page counts, size, redactions, open questions. For the manual also hand over `*.help-map.json` (stable page/heading ids the app's help buttons can deep-link to: `manual.html#/<page>/<heading>`). Then ask whether a presentation is needed; if yes, follow `references/deck-handoff.md` (it calls the separate `slide-deck` skill if installed).
+**6. ✋ Checkpoint 3 — deliver.** Report: files, page counts, size, redactions, open questions. For the manual also hand over `*.help-map.json` (stable page/heading ids the app's help buttons can deep-link to: `manual.html#/<page>/<heading>`). If the document goes to a customer who needs files (SI deliverables, approval sign-off, print), export PDF with `export.mjs` (`delivery-profile.md` §6) and look at the first pages of each PDF. Then ask whether a presentation is needed; if yes, follow `references/deck-handoff.md` (it calls the separate `slide-deck` skill if installed).
 
 ## Non-negotiables
 
@@ -110,5 +110,6 @@ Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open 
 | `capture.mjs <book> [--only ids] [--lang] [--list] [--show] [--chrome path]` | capture screens defined in `screens/*.yml` |
 | `build.mjs <book> [--kind] [--lang] [--out dir] [--split] [--date] [--strict] [--allow-id-removal] [--json] [--profile id\|none] [--profiles dir]` | build single-file HTML (+ `help-map.json`); `--split` = html + assets folder for strict CSP hosts; `--profile` swaps the delivery profile |
 | `profile.mjs list \| show <id> \| new <id> --role vendor\|customer [--extends id] \| check <id> [--profiles dir]` | manage the delivery-profile registry (`~/.app-docs/profiles` or `APP_DOCS_PROFILES`) |
+| `export.mjs <book> [--format pdf] [--kind] [--lang] [--doc code\|all] [--profile id\|none] [--profiles dir] [--out dir] [--date] [--keep-html] [--json]` | customer deliverable PDF (A4, cover · approval · revisions · TOC with page numbers · header/footer · watermark), one file per `delivery.deliverables` entry |
 | `verify.mjs <html…> [--widths 1920,1280,1024,800,390] [--shots dir] [--json]` | open in a real browser, check every page at several widths |
 | `capture-window.ps1 -SpecFile spec.json` | Windows window capture + UI Automation rects (called by capture.mjs) |

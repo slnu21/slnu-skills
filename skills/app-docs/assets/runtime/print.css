@@ -1,0 +1,99 @@
+/* app-docs 인쇄판(PDF) — book.css 위에 덮음. 쪽 크기 · 여백 · 머리말/꼬리말(@page)은 print.mjs 가 만듦 */
+html, body { background: #fff; }
+body.print { margin: 0; font-size: 10pt; line-height: 1.65; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body.print .hash, body.print .pager, body.print .page-meta, body.print button, body.print .zoom, body.print .gl-tools, body.print .skip { display: none !important; }
+body.print a { color: var(--brand); text-decoration: none; }
+body.print a.term { color: inherit; border-bottom: 1px dotted var(--ink-3); }
+
+/* ── 본문 ── */
+.pbody .page { max-width: none; margin: 0 0 9mm; break-after: auto; }
+.pbody .page[hidden] { display: block; }
+.ch-head { break-before: page; margin: 0 0 7mm; padding-bottom: 2.5mm; border-bottom: .6mm solid var(--brand); font-size: 20pt; line-height: 1.3; font-weight: 800; font-family: var(--font-heading); }
+.ch-head .no { color: var(--brand); margin-right: 3mm; }
+.pbody .page > h1.pt { font-size: 15pt; margin: 0 0 3mm; letter-spacing: -.01em; break-after: avoid; }
+.pbody .page > h1.pt .no { color: var(--brand); margin-right: 2.5mm; }
+.pbody .page.d3 > h1.pt { font-size: 12.5pt; }
+.pbody h2 { font-size: 12.5pt; margin: 7mm 0 2.5mm; padding-top: 0; border-top: 0; break-after: avoid; }
+.pbody h3 { font-size: 11pt; margin: 5mm 0 2mm; break-after: avoid; }
+.pbody .lead { font-size: 10.5pt; }
+.pbody p, .pbody li { orphans: 2; widows: 2; }
+.pbody table { font-size: 9pt; }
+.pbody th, .pbody td { padding: 1.6mm 2.4mm; }
+.pbody thead { display: table-header-group; }
+.pbody tr, .pbody figure, .pbody .screen, .pbody .diagram, .pbody .callout, .pbody pre { break-inside: avoid; }
+.pbody img { max-width: 100%; height: auto; }
+.pbody .table-wrap { overflow: visible; }
+.pbody pre { white-space: pre-wrap; font-size: 8.5pt; }
+.pbody .diagram .dg { min-width: 0 !important; }
+.pbody .screen-block.portrait { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6mm; align-items: start; }
+.pbody .ov-grid { display: none; }
+.gl-print td.t { font-weight: 700; white-space: nowrap; width: 28%; }
+.gl-print td.t small { display: block; font-weight: 400; color: var(--ink-3); }
+
+/* ── 앞쪽 고정 지면 ── */
+.front { break-before: page; }
+.front h2.fh { font-size: 15pt; margin: 0 0 5mm; padding: 0 0 2mm; border: 0; border-bottom: .5mm solid var(--brand); }
+.front h3.fs { font-size: 11pt; margin: 8mm 0 2.5mm; }
+table.dt { width: 100%; border-collapse: collapse; font-size: 9pt; }
+table.dt th, table.dt td { border: .25mm solid #c4cad3; padding: 1.8mm 2.4mm; text-align: left; vertical-align: middle; }
+table.dt th { background: var(--table-head, var(--bg-soft)); color: var(--on-table-head, var(--ink)); font-weight: 700; }
+table.dt td.k { background: var(--brand-soft); font-weight: 700; width: 24%; white-space: nowrap; }
+table.dt .c { text-align: center; }
+table.dt td.sign { height: 16mm; }
+table.dt.blank-rows td { height: 7mm; }
+.toc-row { display: flex; align-items: baseline; gap: 2mm; padding: 1.1mm 0; color: var(--ink); }
+body.print .toc-row a { color: inherit; }
+.toc-row.l1 { font-weight: 700; margin-top: 2mm; }
+.toc-row.l2 { padding-left: 6mm; }
+.toc-row.l3 { padding-left: 12mm; font-size: 9.5pt; color: var(--ink-2); }
+.toc-row .dots { flex: 1; border-bottom: .3mm dotted #9aa1ab; transform: translateY(-1mm); }
+.toc-row .pn { min-width: 8mm; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── 워터마크(초안) — position: fixed 는 인쇄 때 모든 쪽에 반복됨. 표지는 흰 바탕으로 덮음 ── */
+.wm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 0; }
+.wm span { transform: rotate(-32deg); font-size: 110pt; font-weight: 900; color: var(--brand); opacity: .07; letter-spacing: .08em; white-space: nowrap; }
+
+/* ── 표지 (page: cover — 여백 0, 머리말/꼬리말 없음, 쪽 번호 안 셈) ── */
+.cover { page: cover; position: relative; z-index: 1; width: 210mm; height: 296.5mm; overflow: hidden; background: #fff; color: var(--ink); break-after: page; }
+.cover .logo-img { display: block; width: auto; }
+.cover .c-sec { position: absolute; top: 12mm; left: 0; right: 0; text-align: center; }
+.cover .c-sec span { color: var(--sec, #c00000); border: .6mm solid var(--sec, #c00000); font-weight: 900; font-size: 13pt; padding: 1mm 6mm; letter-spacing: .3em; }
+.cover .c-tag { position: absolute; top: 20mm; left: 20mm; font-size: 8.5pt; font-weight: 700; color: var(--brand); border: .3mm solid var(--brand); border-radius: 1mm; padding: .4mm 2.4mm; }
+.cover table.dt { font-size: 9.5pt; }
+.cover small.lbl { display: block; font-size: 7.5pt; color: var(--ink-3); margin-bottom: 1.2mm; }
+/* band: 고객 CI 왼쪽 위 · 주 색 띠 + 강조선 · 문서 정보 · 날짜 · 발주기관/수행사 */
+.cv-band .c-logo { position: absolute; top: 28mm; left: 20mm; height: 15mm; }
+.cv-band .c-band { position: absolute; top: 88mm; left: 0; right: 0; height: 66mm; background: var(--brand); color: #fff; padding: 12mm 20mm; border-bottom: 2.2mm solid var(--accent, var(--brand)); }
+.cv-band .c-proj { font-size: 11pt; opacity: .86; margin-bottom: 4mm; }
+.cv-band .c-title { font-size: 30pt; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+.cv-band .c-en { font-size: 9.5pt; opacity: .78; margin-top: 2.5mm; letter-spacing: .04em; }
+.cv-band .c-meta { position: absolute; top: 172mm; left: 20mm; width: 105mm; }
+.cv-band .c-date { position: absolute; bottom: 56mm; left: 0; right: 0; text-align: center; font-size: 14pt; font-weight: 700; letter-spacing: .08em; }
+.cv-band .c-foot { position: absolute; bottom: 20mm; left: 20mm; right: 20mm; display: flex; justify-content: space-between; align-items: flex-end; padding-top: 5mm; border-top: .3mm solid #d6dae0; }
+.cv-band .c-foot b { font-size: 12pt; }
+.cv-band .c-foot .r { text-align: right; }
+.cv-band .c-foot .r .logo-img { height: 9mm; margin-left: auto; }
+/* classic: 가운데 정렬 · 위아래 선 */
+.cv-classic .c-logo { position: absolute; top: 20mm; right: 20mm; height: 13mm; }
+.cv-classic .c-mid { position: absolute; top: 92mm; left: 20mm; right: 20mm; text-align: center; border-top: 1mm solid var(--brand); border-bottom: .35mm solid var(--brand); padding: 11mm 0 9mm; }
+.cv-classic .c-proj { font-size: 11pt; color: var(--ink-2); }
+.cv-classic .c-title { font-size: 28pt; font-weight: 800; margin: 3mm 0 1mm; }
+.cv-classic .c-en { font-size: 9pt; color: var(--ink-3); letter-spacing: .08em; text-transform: uppercase; }
+.cv-classic .c-meta { position: absolute; top: 168mm; left: 0; right: 0; text-align: center; font-size: 10pt; color: var(--ink-2); line-height: 1.9; }
+.cv-classic .c-by { position: absolute; bottom: 24mm; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+.cv-classic .c-by .logo-img { height: 10mm; }
+/* stripe: 왼쪽 띠 · 수행사 로고 · 왼쪽 정렬 (우리 회사 기본) */
+.cv-stripe::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 5mm; background: var(--brand); }
+.cv-stripe .c-logo { position: absolute; top: 24mm; left: 24mm; height: 12mm; }
+.cv-stripe .c-mid { position: absolute; top: 104mm; left: 24mm; right: 20mm; }
+.cv-stripe .c-proj { font-size: 11pt; color: var(--brand); font-weight: 700; }
+.cv-stripe .c-title { font-size: 30pt; font-weight: 800; margin: 2mm 0 1.5mm; }
+.cv-stripe .c-en { font-size: 9.5pt; color: var(--ink-3); }
+.cv-stripe .c-meta { position: absolute; bottom: 24mm; left: 24mm; width: 100mm; }
+/* minimal: 가운데 제목만 */
+.cv-minimal .c-mid { position: absolute; top: 112mm; left: 20mm; right: 20mm; text-align: center; }
+.cv-minimal .c-mid .logo-img { height: 16mm; margin: 0 auto 6mm; }
+.cv-minimal .c-letter { display: inline-flex; align-items: center; justify-content: center; width: 18mm; height: 18mm; border-radius: 4mm; background: var(--brand); color: var(--on-brand); font-size: 22pt; font-weight: 800; margin-bottom: 6mm; }
+.cv-minimal .c-title { font-size: 26pt; font-weight: 800; }
+.cv-minimal .c-en { font-size: 10pt; color: var(--ink-3); margin-top: 2mm; }
+.cv-minimal .c-meta { position: absolute; bottom: 26mm; left: 0; right: 0; text-align: center; font-size: 10pt; color: var(--ink-2); line-height: 1.9; }

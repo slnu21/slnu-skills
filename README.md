@@ -10,7 +10,7 @@ SlnU 가 만든 **에이전트 스킬 모음**. 저장소 전체가 아니라 **
 <!-- 스킬을 추가하면 이 표에 한 줄 추가 (tests/repo 가 검사) · Add one row per skill (checked by tests/repo) -->
 | 스킬 · Skill | 하는 일 · What it does | 필요한 것 · Needs | 버전 · Version |
 |---|---|---|---|
-| [`app-docs`](skills/app-docs/) | 앱 **사용 설명서**(사용자 · 운영자) · **개발 인수인계** · **설계 문서**(요구사항 → 상세 설계 · 목업)를 실제 화면 캡처 · 번호 설명 · 용어 툴팁 · 도식이 든 단일 HTML 웹북으로 작성, 고객사별 로고 · 색(납품 프로필) 반영 · Writes an app's **user/operator manual**, **developer handover** and **design document** as single-file interactive HTML web books, branded per customer (delivery profiles) | Node.js 22+, Chrome/Edge | 0.3.0 |
+| [`app-docs`](skills/app-docs/) | 앱 **사용 설명서**(사용자 · 운영자) · **개발 인수인계** · **설계 문서**(요구사항 → 상세 설계 · 목업)를 실제 화면 캡처 · 번호 설명 · 용어 툴팁 · 도식이 든 단일 HTML 웹북으로 작성, 고객사별 로고 · 색(납품 프로필) 반영, 산출물별 납품용 PDF · Writes an app's **user/operator manual**, **developer handover** and **design document** as single-file interactive HTML web books, branded per customer (delivery profiles), with deliverable PDFs | Node.js 22+, Chrome/Edge | 0.4.0 |
 | [`mock-interview`](skills/mock-interview/) | 이력서를 바탕으로 **기술 · 직무 모의 면접**(경험 질문 → 개념 꼬리 질문, 해요체)을 진행하고 답변을 인용해 정확성 · 논리 흐름 · 단어 선택을 코칭, 기술별 깊이 · 이력서 문구 제안이 든 리포트 · Runs a **resume-based mock technical interview** and coaches your answers with quote-based feedback and a report | — (지침만 · instructions only) | 0.1.0 |
 | `slide-deck` | 같은 원본에서 발표 자료(HTML 덱 · PPTX) · Presentations from the same sources | — | 계획 · planned |
 

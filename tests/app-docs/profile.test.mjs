@@ -91,15 +91,16 @@ test("로고 · 보안 표시 · 키 목록", () => {
   assert.deepEqual(leafKeys({ a: { b: 1, c: { d: 2 } }, e: [1] }), ["a.b", "a.c.d", "e"]);
 });
 
-test("테마 병합 순서: 기본 → 우리 회사 → 고객 → book.yml theme", () => {
-  const dir = tmpDir({ ...BOOK, "book.yml": BOOK["book.yml"] + "theme:\n  color: { mark: \"#123456\" }\n" });
+test("테마 병합 순서: 기본 → 조직 테마(extends) → 우리 회사 → 고객 → book.yml 에 직접 적은 값", () => {
+  const dir = tmpDir({ ...BOOK, "org.yml": "color: { brand: \"#999999\", tip: \"#111111\" }\n", "book.yml": BOOK["book.yml"] + "theme:\n  extends: ./org.yml\n  color: { mark: \"#123456\" }\n" });
   const book = loadBook(dir, { profile: "gaon", profilesDir: EXAMPLE });
-  assert.equal(book.theme.color.brand, "#163d7a");               // 고객
-  assert.equal(book.theme.color.mark, "#123456");                // 책이 이김
+  assert.equal(book.theme.color.brand, "#163d7a");               // 고객이 조직 테마를 이김
+  assert.equal(book.theme.color.tip, "#111111");                 // 조직 테마(프로필이 안 정한 값)
+  assert.equal(book.theme.color.mark, "#123456");                // 책에 직접 적은 값이 이김
   assert.equal(book.theme.color.ink, "#1b1f24");                 // 기본
   const none = loadBook(dir, { profile: "none", profilesDir: EXAMPLE });
   assert.equal(none.delivery.profile, null);
-  assert.equal(none.theme.color.brand, "#3a5ccc");
+  assert.equal(none.theme.color.brand, "#999999");               // 프로필 없으면 조직 테마
 });
 
 test("명암비: 표 머리 글자 · 배경을 둘 다 정했을 때만 검사", () => {
