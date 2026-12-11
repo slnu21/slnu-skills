@@ -92,6 +92,9 @@ li > p { margin: 4px 0; }
 .table-wrap { overflow-x: auto; margin: 16px 0; }
 table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
 th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+/* 본문의 overflow-wrap: anywhere 는 표 칸의 최소 폭까지 줄여 코드 이름이 글자 단위로 끊김.
+   표 칸은 break-word — 칸 폭은 가장 긴 단어에 맞추고, 그래도 넘칠 때만 끊음(넓은 표는 .table-wrap 이 가로 스크롤) */
+th, td { overflow-wrap: break-word; }
 th { font-size: 13px; color: var(--ink-3); font-weight: 600; background: var(--bg-soft); }
 blockquote { margin: 16px 0; padding: 4px 16px; border-left: 4px solid var(--line); color: var(--ink-2); }
 
