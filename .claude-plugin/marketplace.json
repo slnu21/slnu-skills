@@ -6,7 +6,7 @@
     {
       "name": "app-docs",
       "source": "./skills/app-docs",
-      "description": "App manual (users · operators), developer handover and product design documents as single-file interactive HTML web books.",
+      "description": "App manual (users · operators), developer handover and product design documents as single-file interactive HTML web books, branded per customer with delivery profiles.",
       "category": "documentation",
       "tags": ["docs", "manual", "handover", "design-document", "screenshots"]
     },

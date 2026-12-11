@@ -8,9 +8,11 @@ description: >-
   structure, recent changes, pitfalls — with mandatory secret redaction). A third mode, "design", writes a product design
   document set before or during development in SI deliverable order (requirements → functions → screens → data →
   interfaces → architecture → detailed design → visual design with HTML mockups), with ID rules, traceability, decision
-  records and an independent multi-reviewer pass. Use when asked to write, update or regenerate a user guide, manual,
+  records and an independent multi-reviewer pass. Customer deliverables pick a delivery profile from a registry (our
+  company + many customers: logos, colours, security marking) so one source can be branded per customer. Use when asked to write, update or regenerate a user guide, manual,
   help docs, operator guide, onboarding/handover docs, or design docs / specifications, or "사용 설명서 · 매뉴얼 ·
-  운영 매뉴얼 · 인수인계 문서 · 개발 문서 · 설계 문서 · 요구사항 정의서 · 기능 정의서 · 화면 정의서 · 산출물 만들어줘".
+  운영 매뉴얼 · 인수인계 문서 · 개발 문서 · 설계 문서 · 요구사항 정의서 · 기능 정의서 · 화면 정의서 · 산출물 만들어줘 ·
+  고객 양식 · 고객사 로고 · 납품용으로".
 ---
 
 # app-docs — 앱 설명서 · 인수인계 · 설계 문서 웹북
@@ -39,6 +41,7 @@ Always read `references/writing-style.md` (style rules are the most common failu
 | Design mode | `references/design-guide.md` — it has its own workflow (interview → outline → definitions → mockups → detailed design → independent review → confirm); steps 1–3 below do not apply |
 | Before capturing screens | `references/capture-guide.md` |
 | Before drawing a diagram | `references/diagram-guide.md` |
+| Document goes to a customer, or the user mentions a customer/company template, logo or CI | `references/delivery-profile.md` — profile registry (our company + many customers), pick one per book |
 | Before delivering | `references/qa-checklist.md` |
 | User wants slides | `references/deck-handoff.md` |
 
@@ -48,7 +51,7 @@ Scripts live in `scripts/` next to this file. Claude Code fills in `${CLAUDE_SKI
 
 Keep `<book>/.progress.md` updated after every step (done items, decisions, what's next) so another session can resume. If `<book>/book.yml` already exists, this is **update mode** — see the end of this file.
 
-**0. Set up.** Confirm with the user: which mode(s); language(s) — **ask ko / en / both**; where the source lives (default `docs/app-docs/` in the app repo) and where outputs go (default `<book>/dist/`). Scaffold:
+**0. Set up.** Confirm with the user: which mode(s); language(s) — **ask ko / en / both**; where the source lives (default `docs/app-docs/` in the app repo) and where outputs go (default `<book>/dist/`); **who receives it** — for a customer deliverable run `profile.mjs list` and pick (or register) a delivery profile, set `delivery.profile` in book.yml (`delivery-profile.md`). Scaffold:
 ```
 node ${CLAUDE_SKILL_DIR}/scripts/init.mjs <book> --product "<App>" --version <x.y.z> --kinds manual,handover --langs ko [--no-ops]
 node ${CLAUDE_SKILL_DIR}/scripts/init.mjs docs/design --product "<App>" --kinds design --langs ko    # design mode: own folder, build with --kind handover
@@ -89,6 +92,7 @@ Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open 
 - **Handover is redacted**: secrets are never written down — write *where* a value comes from, not the value. The builder redacts and counts; review the "확인 목록" (check list) it prints.
 - **Stable ids**: page `id` and heading `{#id}` are a contract with the app's help links. Do not rename them casually; the build fails if a published id disappears (`--allow-id-removal` only with user consent).
 - **Max 3 levels**: part › section › page. Deeper → split the section.
+- **Customer assets stay private**: customer logos and templates live in the profile registry, never in a public repository or this skill folder. Never invent a logo or brand colour — ask for the files. After building, check the "들어간 로고" line: no other customer's logo.
 - **Fail-soft**: if a capture method is unavailable, fall back (CDP → OS screenshot → user-provided image with manual `rect`) and say so.
 
 ## Update mode
@@ -104,6 +108,7 @@ Shots land in `<shots>/<html name>/<width>-<page>.png` (full page height). Open 
 |---|---|
 | `init.mjs <book> --product X [--kinds manual,handover \| design] [--langs] [--force]` | scaffold a source folder (`design` = design-document parts and starter pages) |
 | `capture.mjs <book> [--only ids] [--lang] [--list] [--show] [--chrome path]` | capture screens defined in `screens/*.yml` |
-| `build.mjs <book> [--kind] [--lang] [--out dir] [--split] [--date] [--strict] [--allow-id-removal] [--json]` | build single-file HTML (+ `help-map.json`); `--split` = html + assets folder for strict CSP hosts |
+| `build.mjs <book> [--kind] [--lang] [--out dir] [--split] [--date] [--strict] [--allow-id-removal] [--json] [--profile id\|none] [--profiles dir]` | build single-file HTML (+ `help-map.json`); `--split` = html + assets folder for strict CSP hosts; `--profile` swaps the delivery profile |
+| `profile.mjs list \| show <id> \| new <id> --role vendor\|customer [--extends id] \| check <id> [--profiles dir]` | manage the delivery-profile registry (`~/.app-docs/profiles` or `APP_DOCS_PROFILES`) |
 | `verify.mjs <html…> [--widths 1920,1280,1024,800,390] [--shots dir] [--json]` | open in a real browser, check every page at several widths |
 | `capture-window.ps1 -SpecFile spec.json` | Windows window capture + UI Automation rects (called by capture.mjs) |

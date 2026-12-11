@@ -30,7 +30,8 @@ export function contrast(a, b) {
 // [앞, 뒤, 최소, 설명]
 const PAIRS = [
   ["ink", "bg", 4.5, "본문 글자"], ["ink-2", "bg", 4.5, "보조 글자"], ["ink-3", "bg", 3, "흐린 글자"],
-  ["brand", "bg", 4.5, "링크"], ["on-brand", "brand", 3, "로고 글자(on-brand)"], ["on-mark", "mark", 3, "번호 원 글자(on-mark)"]
+  ["brand", "bg", 4.5, "링크"], ["on-brand", "brand", 3, "로고 글자(on-brand)"], ["on-mark", "mark", 3, "번호 원 글자(on-mark)"],
+  ["on-table-head", "table-head", 4.5, "표 머리 글자(on-table-head)"]   // 둘 다 정했을 때만 검사
 ];
 
 export function checkContrast(theme) {

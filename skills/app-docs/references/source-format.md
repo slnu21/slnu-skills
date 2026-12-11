@@ -57,7 +57,12 @@ handover: { title: { ko: 개발 인수인계, en: Developer Handover }, output: 
 censor: { allow: [ops@example.com] }   # 검열에서 허용할 값
 capture: { base_url: http://localhost:5173 }   # screens 의 url 이 "/경로" 일 때 앞에 붙음
 layout: { content_width: 900 }
-theme: { extends: ./org-theme.yml, color: { brand: "#0a7" } }   # 4장 참고
+theme: { extends: ./org-theme.yml, color: { brand: "#0a7" } }   # 7장 참고
+delivery:                         # (선택) 납품 프로필 — delivery-profile.md
+  profile: gaon                   # 보관함의 프로필 이름. 빌드 때 --profile 로 바꿔 끼움, none 이면 없이
+  profiles_dir: ../../profiles    # (선택) 보관함 위치(이 파일 기준). 없으면 APP_DOCS_PROFILES → ~/.app-docs/profiles
+  project: { name: 가온시 통합 예약 시스템 구축 사업, code: RSV }   # 표지 아래 「사업」
+  status: draft                   # draft 면 상단에 「초안」
 ```
 
 ## 3. 페이지 md
@@ -157,7 +162,7 @@ regions:                          # 번호 순서 = 본문 영역 설명 순서
 
 ## 7. 테마 — 디자인 토큰 · 글꼴 덮어쓰기
 
-3층 병합: **기본**(`assets/theme/default.yml`) → **조직 테마**(`theme.extends` — 여러 단계 가능) → **book.yml 의 theme**. 뒤가 이김. 바꿀 토큰만 적음.
+병합: **기본**(`assets/theme/default.yml`) → **납품 프로필**(우리 회사 → 고객, `delivery.profile` 이 있을 때 — `delivery-profile.md`) → **조직 테마**(`theme.extends` — 여러 단계 가능) → **book.yml 의 theme**. 뒤가 이김. 바꿀 토큰만 적음.
 
 ```yaml
 # org-theme.yml (회사 · 브랜드 공통)
@@ -173,5 +178,6 @@ css: |                              # 마지막 탈출구 — 그대로 덧붙�
 ```
 
 - 색 토큰: `brand · brand-soft · bg · bg-soft · bg-mute · line · ink · ink-2 · ink-3 · mark · on-brand · on-mark · note · tip · warn · danger · role-*(-line)`. `dark:` 는 같은 이름의 어두운 판.
+- 선택 토큰: `table-head · on-table-head` — 표 머리 행 배경 · 글자(없으면 연한 회색 배경). 둘 다 정하면 명암비 검사.
 - 글꼴 `source`: `pretendard`(동봉, 쓴 글자 조각만 내장) · `file`(woff2/woff/ttf/otf 내장 — `license` 적기, 웹 임베딩 허용 라이선스만) · `system`(내장 없이 이름만) · `url`(CDN — 오프라인에서 대체 글꼴로 보여 경고).
 - 빌드가 명암비(WCAG)를 검사해 경고함. 앱 자체의 토큰(CSS 변수 · tailwind 설정)이 있으면 그 값을 옮겨 와 설명서가 앱과 같은 느낌이 나게 함.

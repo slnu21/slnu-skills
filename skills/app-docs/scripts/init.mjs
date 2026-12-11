@@ -61,7 +61,7 @@ export function scaffold(dir, { product, kinds, langs, force = false, version = 
   const hBlock = kinds.includes("handover") ? `handover:\n  title: ${loc("handoverTitle")}\n  output: handover.html\n  manual_link: manual.html     # 배포 위치 기준 설명서 경로\n  release_count: 3\n` : "";
   const design = kinds.includes("design");
   const dBlock = design ? `handover:\n  title: ${langs.length > 1 ? `{ ${langs.map((l) => `${l}: ${designTitle[l] || designTitle.en}`).join(", ")} }` : (designTitle[langs[0]] || designTitle.en)}\n  output: design.html\n` : "";
-  put("book.yml", `product: ${product}\nversion: ${version}\nlanguages: [${langs.join(", ")}]\ncopyright: © ${new Date().getFullYear()} ${product}\ncontact: []   # - { label: 문의, value: support@example.com }\n\n${mBlock}${hBlock}${dBlock}\n# theme:\n#   extends: ./org-theme.yml     # 조직 공통 토큰\n#   color: { brand: "#3a5ccc" }\n#   font: { body: { family: "Pretendard Variable", source: pretendard } }\n`);
+  put("book.yml", `product: ${product}\nversion: ${version}\nlanguages: [${langs.join(", ")}]\ncopyright: © ${new Date().getFullYear()} ${product}\ncontact: []   # - { label: 문의, value: support@example.com }\n\n${mBlock}${hBlock}${dBlock}\n# theme:\n#   extends: ./org-theme.yml     # 조직 공통 토큰\n#   color: { brand: "#3a5ccc" }\n#   font: { body: { family: "Pretendard Variable", source: pretendard } }\n\n# delivery:                       # 고객 납품물이면 — references/delivery-profile.md\n#   profile: <보관함의 고객 프로필>  # profile.mjs list 로 확인\n#   project: { name: <사업명> }\n#   status: draft\n`);
   put("glossary.md", (T[langs[0]] || T.en).glossary);
   put("screens/.gitkeep", "");
   put("diagrams/.gitkeep", "");
