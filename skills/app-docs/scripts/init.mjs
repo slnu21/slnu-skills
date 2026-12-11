@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // 새 원본 폴더 뼈대 만들기 — 모든 책이 같은 구조로 시작하게 함.
-//   node init.mjs <원본 폴더> --product "이름" [--kinds manual,handover] [--langs ko,en] [--force]
+//   node init.mjs <원본 폴더> --product "이름" [--kinds manual,handover | design] [--langs ko,en] [--force]
+// design = 설계 문서(요구사항 → 기능 → 화면 → 데이터 → 인터페이스 → 아키텍처 → 상세 설계 → 화면 디자인).
+//          handover 형식으로 빌드하므로 handover 와 같은 책에 둘 수 없음 — 다른 폴더(예: docs/design)에 만듦.
 // 이미 있는 파일은 건드리지 않음(--force 없이는). 만든 파일 목록을 출력.
 import fs from "node:fs";
 import path from "node:path";
 import { jongseongIndexOf } from "./lib/shared/hangul.mjs";
+import { designPages, designTitle } from "./lib/design-templates.mjs";
 
 // 받침에 맞춘 조사: 을/를 (영문 · 숫자로 끝나면 「를」)
 export function objJosa(word) { const j = jongseongIndexOf(String(word).trim().slice(-1)); return j > 0 ? "을" : "를"; }
@@ -44,6 +47,7 @@ function parseArgs(argv) {
 }
 
 export function scaffold(dir, { product, kinds, langs, force = false, version = "0.1.0", ops = true }) {
+  if (kinds.includes("design") && kinds.length > 1) throw new Error("design 은 단독으로만 만듦 — handover 형식으로 빌드하므로 manual · handover 와 다른 폴더에 만듦");
   const made = [];
   const put = (rel, text) => {
     const f = path.join(dir, rel);
@@ -55,11 +59,14 @@ export function scaffold(dir, { product, kinds, langs, force = false, version = 
   const loc = (key) => (langs.length > 1 ? `{ ${langs.map((l) => `${l}: ${T[l] ? T[l][key] : T.en[key]}`).join(", ")} }` : (T[langs[0]] || T.en)[key]);
   const mBlock = kinds.includes("manual") ? `manual:\n  title: ${loc("manualTitle")}\n  output: manual.html\n` : "";
   const hBlock = kinds.includes("handover") ? `handover:\n  title: ${loc("handoverTitle")}\n  output: handover.html\n  manual_link: manual.html     # 배포 위치 기준 설명서 경로\n  release_count: 3\n` : "";
-  put("book.yml", `product: ${product}\nversion: ${version}\nlanguages: [${langs.join(", ")}]\ncopyright: © ${new Date().getFullYear()} ${product}\ncontact: []   # - { label: 문의, value: support@example.com }\n\n${mBlock}${hBlock}\n# theme:\n#   extends: ./org-theme.yml     # 조직 공통 토큰\n#   color: { brand: "#3a5ccc" }\n#   font: { body: { family: "Pretendard Variable", source: pretendard } }\n`);
+  const design = kinds.includes("design");
+  const dBlock = design ? `handover:\n  title: ${langs.length > 1 ? `{ ${langs.map((l) => `${l}: ${designTitle[l] || designTitle.en}`).join(", ")} }` : (designTitle[langs[0]] || designTitle.en)}\n  output: design.html\n` : "";
+  put("book.yml", `product: ${product}\nversion: ${version}\nlanguages: [${langs.join(", ")}]\ncopyright: © ${new Date().getFullYear()} ${product}\ncontact: []   # - { label: 문의, value: support@example.com }\n\n${mBlock}${hBlock}${dBlock}\n# theme:\n#   extends: ./org-theme.yml     # 조직 공통 토큰\n#   color: { brand: "#3a5ccc" }\n#   font: { body: { family: "Pretendard Variable", source: pretendard } }\n`);
   put("glossary.md", (T[langs[0]] || T.en).glossary);
   put("screens/.gitkeep", "");
   put("diagrams/.gitkeep", "");
-  put(".progress.md", `# 작업 진행 기록 (app-docs)\n\n세션이 끊겨도 이어서 작업하기 위한 메모. 단계 · 결정 · 남은 일을 갱신함.\n\n- [ ] 1. 앱 조사\n- [ ] 2. 목차 초안 — 사용자 확인\n- [ ] 3. 샘플 데이터 · 캡처 — 사용자 확인\n- [ ] 4. 용어 사전 · 본문 · 도식\n- [ ] 5. 빌드 · 점검\n- [ ] 6. 전달 — 사용자 확인(발표 자료 여부)\n\n## 결정\n\n## 남은 일\n`);
+  if (design) put("mockups/.gitkeep", "");
+  put(".progress.md", design ? `# 작업 진행 기록 (app-docs design)\n\n세션이 끊겨도 이어서 작업하기 위한 메모. 단계 · 결정 · 남은 일을 갱신함. 절차는 references/design-guide.md.\n\n- [ ] 1. 구상 인터뷰 · 범위 — 사용자 확인\n- [ ] 2. 목차 · ID 규칙 — 사용자 확인\n- [ ] 3. 요구사항 · 기능 · 화면 · 데이터 · 인터페이스 · 아키텍처 정의\n- [ ] 4. 화면 목업 — 사용자 확인\n- [ ] 5. 상세 설계\n- [ ] 6. 독립 검토 · 반영 — 사용자 확인\n- [ ] 7. 확정 · 전달\n\n## 결정\n\n## 남은 일\n` : `# 작업 진행 기록 (app-docs)\n\n세션이 끊겨도 이어서 작업하기 위한 메모. 단계 · 결정 · 남은 일을 갱신함.\n\n- [ ] 1. 앱 조사\n- [ ] 2. 목차 초안 — 사용자 확인\n- [ ] 3. 샘플 데이터 · 캡처 — 사용자 확인\n- [ ] 4. 용어 사전 · 본문 · 도식\n- [ ] 5. 빌드 · 점검\n- [ ] 6. 전달 — 사용자 확인(발표 자료 여부)\n\n## 결정\n\n## 남은 일\n`);
   for (const lang of langs) {
     const t = T[lang] || T.en;
     if (kinds.includes("manual")) {
@@ -69,6 +76,12 @@ export function scaffold(dir, { product, kinds, langs, force = false, version = 
       if (ops) put(`manual/${lang}/20-ops/_part.yml`, `title: ${t.ops}\n`);   // 운영자 일이 없는 앱은 --no-ops
       put(`manual/${lang}/90-appendix/_part.yml`, `title: ${t.appendix}\n`);
       put(`manual/${lang}/90-appendix/90-glossary.md`, t.glossaryPage("manual"));
+    }
+    if (design) {
+      const d = designPages(lang, product);
+      for (const [folder, title] of Object.entries(d.parts)) put(`handover/${lang}/${folder}/_part.yml`, `title: ${title}\n`);
+      for (const [rel, text] of Object.entries(d.pages)) put(`handover/${lang}/${rel}`, text);
+      put(`handover/${lang}/90-appendix/90-glossary.md`, t.glossaryPage("handover"));
     }
     if (kinds.includes("handover")) {
       put(`handover/${lang}/00-start/_part.yml`, `title: ${t.start}\n`);
@@ -84,8 +97,9 @@ export function scaffold(dir, { product, kinds, langs, force = false, version = 
 
 export function main(argv) {
   const a = parseArgs(argv);
-  if (a._.length !== 1 || !a.product) { console.log('사용법: node init.mjs <원본 폴더> --product "이름" [--version x.y.z] [--kinds manual,handover] [--langs ko,en] [--no-ops] [--force]'); return 2; }
-  const made = scaffold(path.resolve(a._[0]), a);
+  if (a._.length !== 1 || !a.product) { console.log('사용법: node init.mjs <원본 폴더> --product "이름" [--version x.y.z] [--kinds manual,handover | design] [--langs ko,en] [--no-ops] [--force]'); return 2; }
+  let made;
+  try { made = scaffold(path.resolve(a._[0]), a); } catch (e) { console.log(e.message); return 2; }
   console.log(made.length ? `만든 파일 ${made.length}개:\n` + made.map((m) => "  " + m).join("\n") : "새로 만든 파일 없음(이미 있음)");
   return 0;
 }

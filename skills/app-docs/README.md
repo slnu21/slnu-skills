@@ -17,6 +17,7 @@ Agent skill that writes an app's **user/operator manual** and **developer handov
 - **고객 전달물 · 앱 내장 대비.** 오프라인 단일 파일, `#/페이지/제목` 깊은 주소 + `help-map.json`, `?embed=1`, 엄격한 CSP 용 `--split`.
 - **인수인계는 검열 필수.** 비밀 값 자동 가림 · 건수 표시, 내부 주소 확인 목록.
 - **디자인 토큰 · 글꼴 덮어쓰기.** 기본 → 조직 테마 → 책 설정 3층. 글꼴은 Pretendard 기본(쓴 글자 조각만 내장).
+- **설계 문서 모드(design).** 개발 전 · 개발 중 제품의 설계를 SI 산출물 순서(요구사항 → 기능 → 화면 → 데이터 → 인터페이스 → 아키텍처 → 상세 설계 → 화면 디자인)로. ID 규칙 · 추적표 · 결정 기록 · HTML 목업 · 관점별 독립 검토까지 절차로 안내.
 - **한국어 · 영어.** 시작할 때 언어를 확인함. 한국어는 명사 종결형 문체.
 
 ### 필요한 것
@@ -39,6 +40,7 @@ Agent skill that writes an app's **user/operator manual** and **developer handov
 
 - 「이 앱 사용 설명서 만들어줘」 · 「운영자용 설명서도 넣어줘」
 - 「새로 온 개발자용 인수인계 문서 만들어줘」
+- 「이 아이디어로 설계 문서 만들어줘(요구사항 정의부터)」 — 원본은 `docs/design/`, 결과는 `dist/design.html`
 - 「지난번 설명서 갱신해줘」 — 바뀐 소스를 보고 고칠 페이지 · 다시 찍을 화면을 골라 줌
 
 스킬은 앱을 조사한 뒤 **세 번 확인**을 받음: ① 목차 초안 → ② 샘플 데이터 · 캡처 결과 → ③ 완성본(+ 발표 자료 필요 여부). 원본은 기본으로 앱 저장소의 `docs/app-docs/`, 결과 HTML 은 그 안의 `dist/` 에 생김(시작할 때 바꿀 수 있음).
@@ -47,7 +49,7 @@ Agent skill that writes an app's **user/operator manual** and **developer handov
 
 | 스크립트 | 하는 일 |
 |---|---|
-| `scripts/init.mjs <원본 폴더> --product "이름"` | 원본 폴더 뼈대 |
+| `scripts/init.mjs <원본 폴더> --product "이름" [--kinds manual,handover \| design]` | 원본 폴더 뼈대(design = 설계 문서 파트 · 시작 페이지) |
 | `scripts/capture.mjs <원본 폴더>` | `screens/*.yml` 대로 화면 캡처 · 번호 영역 기록 |
 | `scripts/build.mjs <원본 폴더> [--kind manual\|handover] [--lang ko\|en] [--split]` | 단일 HTML 빌드 · 링크 · 용어 · 검열 검사 |
 | `scripts/verify.mjs <결과.html> [--theme dark]` | 여러 화면 폭에서 배치 점검 · 사진 |
@@ -78,6 +80,7 @@ npm run app-docs:example:verify
 - **Overridable design tokens and fonts** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
 - **Korean and English.** The skill asks which language at the start.
 
+- **Design mode.** A product design document in SI deliverable order (requirements → functions → screens → data → interfaces → architecture → detailed design → visual design) with ID rules, traceability, decision records, HTML mockups and an independent multi-reviewer pass.
 ### Requirements
 
 - **Node.js 22+.** No npm install (libraries are bundled).
@@ -98,6 +101,7 @@ In your app's repository, ask your agent:
 
 - "write a user manual for this app" · "include an operator guide too"
 - "write a handover guide for new developers"
+- "write a design document for this idea, starting from requirements" — sources in `docs/design/`, output `dist/design.html`
 - "update the manual" — picks the pages to fix and screens to recapture from what changed in the source
 
 The skill investigates the app and stops for your approval **three times**: ① outline → ② sample data and screenshots → ③ final result (and whether you want slides). By default, sources go to `docs/app-docs/` in your app repository and the HTML to `dist/` inside it (you can change this at the start).

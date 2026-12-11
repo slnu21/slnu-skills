@@ -26,3 +26,25 @@ test("뼈대 + 페이지 한 장씩 → 빌드 가능 (빈 파트는 오류로 �
   const r = buildBook(dir, { kind: "manual", lang: "ko", date: "2026-01-01" });
   assert.deepEqual(r.report.errors, []);
 });
+
+test("design 뼈대: 설계 파트 · 시작 페이지가 생기고 바로 빌드됨(오류 0)", () => {
+  for (const langs of [["ko"], ["ko", "en"]]) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-design-"));
+    const made = scaffold(dir, { product: "Demo", kinds: ["design"], langs });
+    for (const f of ["handover/ko/10-requirements/20-functional.md", "handover/ko/40-data/30-tables.md", "handover/ko/60-architecture/50-decisions.md", "handover/ko/90-appendix/10-open-questions.md", "mockups/.gitkeep"])
+      assert.ok(made.includes(f), f);
+    const yml = fs.readFileSync(path.join(dir, "book.yml"), "utf8");
+    assert.match(yml, /output: design\.html/);
+    assert.match(yml, langs.length > 1 ? /title: \{ ko: 설계 문서, en: Design Document \}/ : /title: 설계 문서/);
+    for (const lang of langs) {
+      const r = buildBook(dir, { kind: "handover", lang, date: "2026-01-01" });
+      assert.deepEqual(r.report.errors, [], lang);
+    }
+  }
+});
+
+test("design 은 manual · handover 와 같은 책에 만들 수 없음", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-design-"));
+  assert.throws(() => scaffold(dir, { product: "Demo", kinds: ["design", "handover"], langs: ["ko"] }), /단독/);
+  assert.equal(fs.existsSync(path.join(dir, "book.yml")), false);
+});
