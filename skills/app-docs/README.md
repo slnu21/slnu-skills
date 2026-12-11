@@ -1,7 +1,7 @@
 # app-docs
 
-앱의 **사용 설명서**(사용자 · 운영자)와 **개발 인수인계** 문서를 단일 HTML 웹북으로 만드는 에이전트 스킬.
-Agent skill that writes an app's **user/operator manual** and **developer handover** as single-file interactive HTML web books.
+앱의 **사용 설명서**(사용자 · 운영자) · **개발 인수인계** · **설계 문서**(요구사항 → 상세 설계 · 목업)를 단일 HTML 웹북으로 만드는 에이전트 스킬.
+Agent skill that writes an app's **user/operator manual**, **developer handover** and **design document** (requirements → detailed design, with mockups) as single-file interactive HTML web books.
 
 [slnu-skills](../../README.md) 의 스킬 · Part of slnu-skills · [한국어](#한국어) · [English](#english)
 
@@ -78,9 +78,9 @@ npm run app-docs:example:verify
 - **Ready to ship with the app.** Offline single file, deep links `#/page/heading` plus `help-map.json`, `?embed=1`, `--split` for strict CSP hosts.
 - **Handover is redacted.** Secrets are masked and counted; internal addresses are listed for review.
 - **Overridable design tokens and fonts** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
+- **Design mode (`design`).** A product design document, before or during development, in SI deliverable order (requirements → functions → screens → data → interfaces → architecture → detailed design → visual design), guided step by step: ID rules, traceability, decision records, HTML mockups and an independent multi-reviewer pass.
 - **Korean and English.** The skill asks which language at the start.
 
-- **Design mode.** A product design document in SI deliverable order (requirements → functions → screens → data → interfaces → architecture → detailed design → visual design) with ID rules, traceability, decision records, HTML mockups and an independent multi-reviewer pass.
 ### Requirements
 
 - **Node.js 22+.** No npm install (libraries are bundled).
@@ -110,7 +110,7 @@ The skill investigates the app and stops for your approval **three times**: ① 
 
 | Script | Purpose |
 |---|---|
-| `scripts/init.mjs <source dir> --product "Name"` | scaffold a source folder |
+| `scripts/init.mjs <source dir> --product "Name" [--kinds manual,handover \| design]` | scaffold a source folder (`design` = design-document parts and starter pages) |
 | `scripts/capture.mjs <source dir>` | capture screens from `screens/*.yml`, record numbered regions |
 | `scripts/build.mjs <source dir> [--kind manual\|handover] [--lang ko\|en] [--split]` | build one HTML file; check links, terms, secrets |
 | `scripts/verify.mjs <book.html> [--theme dark]` | check layout at several widths, take screenshots |

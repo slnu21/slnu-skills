@@ -98,7 +98,7 @@ https://github.com/slnu21/slnu-skills 에서 app-docs 스킬만 내 스킬 폴�
 
 설치한 뒤에는 에이전트에게 평소처럼 말하면 스킬이 알아서 불려 옴. 스킬별 예시 · 옵션 · 예제는 각 스킬의 README:
 
-- [`app-docs`](skills/app-docs/README.md) — 「이 앱 사용 설명서 만들어줘」 · 「새로 온 개발자용 인수인계 문서 만들어줘」
+- [`app-docs`](skills/app-docs/README.md) — 「이 앱 사용 설명서 만들어줘」 · 「새로 온 개발자용 인수인계 문서 만들어줘」 · 「이 아이디어로 설계 문서 만들어줘(요구사항 정의부터)」
 
 ---
 
@@ -185,7 +185,7 @@ A skill is **one folder** containing `SKILL.md`. Copy that folder into the skill
 
 Once installed, just ask your agent; the skill is picked up automatically. Examples, options and samples are in each skill's README:
 
-- [`app-docs`](skills/app-docs/README.md) — "write a user manual for this app" · "write a handover guide for new developers"
+- [`app-docs`](skills/app-docs/README.md) — "write a user manual for this app" · "write a handover guide for new developers" · "write a design document for this idea, starting from requirements"
 
 ---
 
