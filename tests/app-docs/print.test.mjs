@@ -158,5 +158,5 @@ test("CLI: 산출물마다 파일 하나 · 잘못된 형식", { skip: !hasBrows
   const code = await exportCli([DESIGN, "--doc", "TB", "--out", out, "--date", "2026-12-12"], (s) => lines.push(s), (s) => lines.push("ERR " + s));
   assert.equal(code, 0, lines.join("\n"));
   assert.deepEqual(fs.readdirSync(out), ["GAON-RSV-AN-TB-01_테이블 정의서.pdf"]);
-  assert.equal(await exportCli([DESIGN, "--format", "docx"], () => {}, () => {}), 2);
+  assert.equal(await exportCli([DESIGN, "--format", "odt"], () => {}, () => {}), 2);
 });

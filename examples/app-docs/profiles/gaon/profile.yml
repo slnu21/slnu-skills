@@ -20,3 +20,6 @@ front:
   - toc
 header: { left: "@customer {project}", center: "{security}", right: "{doc} v{version}" }
 footer: { left: "{customer}", center: "- {page} -", right: "{vendor}" }
+# 고객 양식(DOCX · HWPX 내보내기). 양식의 스타일 · 머리말/꼬리말 · 쪽 설정을 쓰고, {{본문}} 자리에 앞쪽 지면 + 본문을 넣음.
+# 예제 양식은 가상 — make-templates.mjs 로 만듦. 실제로는 고객이 준 .dotx · .hwpx 를 이 폴더에 둠(공개 저장소에 올리지 않음)
+template: { docx: ./templates/gaon-template.dotx, hwpx: ./templates/gaon-template.hwpx }
