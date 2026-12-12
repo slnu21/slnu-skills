@@ -124,7 +124,7 @@ test("CLI: --format xlsx · pdf,xlsx 함께 · 모르는 형식 (CDP)", { skip: 
   const f = unzip(fs.readFileSync(path.join(out, "GAON-RSV-AN-TB-01_테이블 정의서.xlsx")));
   assert.ok(f.has("xl/media/image1.png") && f.has("xl/media/image2.png"), "고객 · 수행사 로고 PNG");
   assert.match(f.get("xl/sharedStrings.xml").toString(), /rsv_m_facility/);
-  assert.equal(await exportCli([DESIGN, "--format", "docx"], () => {}, () => {}), 2);
+  assert.equal(await exportCli([DESIGN, "--format", "odt"], () => {}, () => {}), 2);
   if (hasExcel) {
     // 실제 Excel 로 열어 봄(경고 창 없이) — 시트 수
     const ps = `$x = New-Object -ComObject Excel.Application; $x.DisplayAlerts = $false; try { $w = $x.Workbooks.Open('${path.join(out, "GAON-RSV-AN-TB-01_테이블 정의서.xlsx").replace(/'/g, "''")}', 0, $true); [Console]::Out.Write($w.Worksheets.Count); $w.Close($false) } finally { $x.Quit() }`;

@@ -19,6 +19,7 @@ Agent skill that writes an app's **user/operator manual**, **developer handover*
 - **디자인 토큰 · 글꼴 덮어쓰기.** 기본 → 조직 테마 → 책 설정 3층. 글꼴은 Pretendard 기본(쓴 글자 조각만 내장).
 - **납품 프로필(고객 양식).** 우리 회사 하나 + 고객사 여럿의 로고 · 색 · 글꼴 · 보안 표시를 보관함에 등록해 두고 책마다 골라 씀. 같은 원본을 고객별로 바꿔 끼워 빌드(`--profile`). 고객 자산은 보관함(개인 · 팀 공유 폴더)에만.
 - **납품용 PDF.** 표지 · 문서 정보 · 결재란 · 개정 이력 · 쪽 번호가 든 목차 · 머리말/꼬리말(고객 CI · 보안 표시) · 문서번호 · 초안 워터마크가 든 A4 문서. 요구사항 정의서 · 테이블 정의서처럼 산출물마다 파일 하나(`export.mjs`). 표 중심 산출물은 **XLSX** 로도 — 표지 · 결재 시트, 페이지마다 시트, 같은 머리 행 표는 「구분」 열로 합쳐 거르기 · 정렬이 한 번에.
+- **납품용 DOCX · HWPX(· HWP).** 고객이 고쳐 쓰는 Word · 한글 문서 — 같은 표지 · 결재 · 개정 이력 · 목차에 본문(번호 상자가 그려진 화면 그림 · 도식 · 표 · 콜아웃). **고객 양식(.dotx · .hwpx)** 을 프로필에 등록하면 양식의 스타일 · 표지 · 머리말을 그대로 쓰고 `{{본문}}` 자리에 내용을, `{{문서명}}` · `{{문서번호}}` 같은 빈칸에 값을 채움. 설치된 Word · 한글이 있으면 목차 쪽 번호를 채우고 .hwp 로도 변환.
 - **설계 문서 모드(design).** 개발 전 · 개발 중 제품의 설계를 SI 산출물 순서(요구사항 → 기능 → 화면 → 데이터 → 인터페이스 → 아키텍처 → 상세 설계 → 화면 디자인)로. ID 규칙 · 추적표 · 결정 기록 · HTML 목업 · 관점별 독립 검토까지 절차로 안내.
 - **한국어 · 영어.** 시작할 때 언어를 확인함. 한국어는 명사 종결형 문체.
 
@@ -45,6 +46,7 @@ Agent skill that writes an app's **user/operator manual**, **developer handover*
 - 「이 아이디어로 설계 문서 만들어줘(요구사항 정의부터)」 — 원본은 `docs/design/`, 결과는 `dist/design.html`
 - 「가온시청 납품용으로, 고객 로고 넣어서」 — 등록된 고객 프로필을 고르거나 새로 등록(로고 · 색은 받은 파일에서)
 - 「요구사항 정의서 · 테이블 정의서를 PDF 로」 — 산출물마다 결재란 · 개정 이력 · 목차가 든 PDF
+- 「가온시청 양식(.hwpx)으로 요구사항 정의서 한글 파일도」 — 고객 양식 표지 · 스타일로 HWPX(필요하면 HWP)
 - 「지난번 설명서 갱신해줘」 — 바뀐 소스를 보고 고칠 페이지 · 다시 찍을 화면을 골라 줌
 
 스킬은 앱을 조사한 뒤 **세 번 확인**을 받음: ① 목차 초안 → ② 샘플 데이터 · 캡처 결과 → ③ 완성본(+ 발표 자료 필요 여부). 원본은 기본으로 앱 저장소의 `docs/app-docs/`, 결과 HTML 은 그 안의 `dist/` 에 생김(시작할 때 바꿀 수 있음).
@@ -57,7 +59,7 @@ Agent skill that writes an app's **user/operator manual**, **developer handover*
 | `scripts/capture.mjs <원본 폴더>` | `screens/*.yml` 대로 화면 캡처 · 번호 영역 기록 |
 | `scripts/build.mjs <원본 폴더> [--kind manual\|handover] [--lang ko\|en] [--split] [--profile 이름]` | 단일 HTML 빌드 · 링크 · 용어 · 검열 검사 |
 | `scripts/profile.mjs list \| show \| new \| check` | 납품 프로필 보관함 관리(`~/.app-docs/profiles` 또는 `APP_DOCS_PROFILES`) |
-| `scripts/export.mjs <원본 폴더> [--format pdf\|xlsx\|pdf,xlsx] [--doc 코드] [--profile 이름]` | 납품용 PDF · XLSX(산출물마다 파일 하나) |
+| `scripts/export.mjs <원본 폴더> [--format pdf,xlsx,docx,hwpx,hwp] [--doc 코드] [--profile 이름] [--no-office]` | 납품용 PDF · XLSX · DOCX · HWPX · HWP(산출물마다 파일 하나) |
 | `scripts/verify.mjs <결과.html> [--theme dark]` | 여러 화면 폭에서 배치 점검 · 사진 |
 
 모든 스크립트는 `--help` 로 옵션을 보여 줌. 원본 문법과 작성 규칙: [SKILL.md](SKILL.md) · [references/](references/).
@@ -71,7 +73,7 @@ npm run app-docs:example:capture
 npm run app-docs:example:build
 npm run app-docs:example:verify
 npm run app-docs:example:build:gaon   # 예제 납품 프로필 적용 — 가상 고객 가온시청 · 가상 수행사 도담소프트(examples/app-docs/profiles/)
-npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examples/app-docs/gaon-reservation/) → 산출물별 PDF · XLSX 3개씩
+npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examples/app-docs/gaon-reservation/) → 산출물별 PDF · XLSX · DOCX · HWPX 3개씩
 ```
 
 ---
@@ -88,6 +90,7 @@ npm run app-docs:example:export       # 예제 설계 문서(가상 사업 examp
 - **Overridable design tokens and fonts** in three layers: defaults → organization theme → book. Pretendard by default (only the subsets actually used are embedded).
 - **Delivery profiles (customer templates).** Register your company once and each customer's logo, colours, fonts and security marking in a profile registry, then pick one per book — or swap at build time (`--profile`) to brand the same sources for another customer. Customer assets stay in the registry (personal or team-shared folder).
 - **Deliverable PDFs.** A4 documents with cover, document information, approval table, revision history, table of contents with page numbers, header/footer (customer logo, security marking), document numbers and a draft watermark — one file per deliverable such as a requirements specification (`export.mjs`). Table-centric deliverables also export as **XLSX**: cover and approval sheet, one sheet per page, tables with the same header merged under a group column for one-step filtering.
+- **Deliverable DOCX / HWPX (/ HWP).** Editable Word and Hangul documents with the same front matter and the body (screenshots with numbered boxes, diagrams, tables, callouts). Register the customer's **template (.dotx / .hwpx)** in the profile and its styles, cover and header are kept: content goes into the `{{본문}}` (`{{body}}`) slot and placeholders such as `{{문서명}}` (`{{doc}}`) are filled. An installed Word or Hangul fills table-of-contents page numbers; Hangul also converts to .hwp.
 - **Design mode (`design`).** A product design document, before or during development, in SI deliverable order (requirements → functions → screens → data → interfaces → architecture → detailed design → visual design), guided step by step: ID rules, traceability, decision records, HTML mockups and an independent multi-reviewer pass.
 - **Korean and English.** The skill asks which language at the start.
 
@@ -114,6 +117,7 @@ In your app's repository, ask your agent:
 - "write a design document for this idea, starting from requirements" — sources in `docs/design/`, output `dist/design.html`
 - "make it a deliverable for Gaon City, with their logo" — picks a registered customer profile or registers one (logo and colours from the files you give)
 - "export the requirements and table specifications as PDF" — one PDF per deliverable with approval table, revision history and contents
+- "also a Hangul file using the customer's .hwpx template" — HWPX (or HWP) with the customer's cover and styles
 - "update the manual" — picks the pages to fix and screens to recapture from what changed in the source
 
 The skill investigates the app and stops for your approval **three times**: ① outline → ② sample data and screenshots → ③ final result (and whether you want slides). By default, sources go to `docs/app-docs/` in your app repository and the HTML to `dist/` inside it (you can change this at the start).
@@ -126,7 +130,7 @@ The skill investigates the app and stops for your approval **three times**: ① 
 | `scripts/capture.mjs <source dir>` | capture screens from `screens/*.yml`, record numbered regions |
 | `scripts/build.mjs <source dir> [--kind manual\|handover] [--lang ko\|en] [--split] [--profile id]` | build one HTML file; check links, terms, secrets |
 | `scripts/profile.mjs list \| show \| new \| check` | manage the delivery-profile registry (`~/.app-docs/profiles` or `APP_DOCS_PROFILES`) |
-| `scripts/export.mjs <source dir> [--format pdf\|xlsx\|pdf,xlsx] [--doc code] [--profile id]` | deliverable PDF / XLSX (one file per deliverable) |
+| `scripts/export.mjs <source dir> [--format pdf,xlsx,docx,hwpx,hwp] [--doc code] [--profile id] [--no-office]` | deliverable PDF / XLSX / DOCX / HWPX / HWP (one file per deliverable) |
 | `scripts/verify.mjs <book.html> [--theme dark]` | check layout at several widths, take screenshots |
 
 Every script prints its options with `--help`. Source syntax and writing rules: [SKILL.md](SKILL.md) · [references/](references/) (Korean).
