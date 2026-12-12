@@ -1,8 +1,9 @@
 {
   "name": "app-docs",
   "displayName": "App Docs — manual, handover & design web books",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Write an app's user/operator manual, a developer handover guide and a product design document (requirements to detailed design, with HTML mockups) as interactive single-file HTML web books: screenshots with numbered callouts, glossary tooltips, diagrams, search. Customer deliverables pick a delivery profile (your company + many customers: logos, colours, security marking) and export deliverable PDFs (cover, approval table, revision history, contents, header/footer), XLSX workbooks for table-centric deliverables, and editable DOCX / HWPX (Hangul) documents that keep the customer's own .dotx / .hwpx template styles, cover and header. Markdown source, bundled Node scripts (no npm install).",
+  "icon": "./icon.png",
   "author": {
     "name": "SlnU (slnu21)"
   },

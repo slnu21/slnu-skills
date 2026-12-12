@@ -1,3 +1,5 @@
+<img src="icon.png" width="72" height="72" alt="" align="right">
+
 # mock-interview
 
 이력서를 바탕으로 **기술 · 직무 모의 면접**을 진행하고 답변을 코칭하는 에이전트 스킬.
