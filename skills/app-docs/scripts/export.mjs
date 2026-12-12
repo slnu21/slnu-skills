@@ -20,7 +20,7 @@ import { docModel, pageGeometry } from "./lib/docmodel.mjs";
 import { writeDocx } from "./lib/docx.mjs";
 import { writeHwpx, tocPagesFromTexts } from "./lib/hwpx.mjs";
 import { excelFont } from "./lib/xlsx-book.mjs";
-import { officeApps, wordFinish, hwpPages, hwpSave } from "./lib/office.mjs";
+import { officeApps, wordFinish, hwpPages, hwpSave, hwpState, hwpNote } from "./lib/office.mjs";
 import { launch, openPage, fileUrl, findBrowser } from "./lib/cdp.mjs";
 
 export const FORMATS = ["pdf", "xlsx", "docx", "hwpx", "hwp"];
@@ -138,13 +138,16 @@ export async function exportDocument(conn, prep, { fmt, deliverable = null, logo
       if (apps.word) {
         const w = wordFinish(file);
         if (w.ok) { res.pages = w.pages; scrubDocx(file, model.set.vars.vendorFull); } else warnings.push(`Word 마무리 실패 — 목차 쪽 번호는 문서를 열 때 갱신해야 함: ${w.error}`);
-      } else warnings.push(`${office ? "Word 없음" : "--no-office"} — 목차 쪽 번호는 받는 사람이 Word 로 열 때 채워짐(필드 업데이트 확인 창)`);
+      } else warnings.push(`${office ? "Word 없음" : "--no-office"} — 목차 쪽 번호는 받는 사람이 Word 로 열 때 채워짐(「필드 업데이트」 확인 창 → 예)`);
       res.report = r.report;
       res.logos = logosOf(r.report.logos);
       return Object.assign(res, { file, bytes: fs.statSync(file).size });
     }
     // HWPX: 1차(목차 쪽 칸 00) → 한글로 쪽 글자 읽기 → 2차(쪽 번호 · 전체 쪽 수)
-    const hwpxFile = path.join(fmt === "hwp" ? tmpDir : outDir, base + ".hwpx");
+    // 한글 자동화를 못 쓰면(한글 없음 · 보안 모듈 미등록) 목차는 쪽 번호 없이, .hwp 요청은 .hwpx 로 대신 냄
+    const hs = hwpState(apps, office);
+    res.hwp = hs;
+    const hwpxFile = path.join(fmt === "hwp" && hs === "ok" ? tmpDir : outDir, base + ".hwpx");
     let r = writeHwpx(model, { ...common, tocPages: apps.hwp });
     fs.writeFileSync(hwpxFile, r.buf);
     if (apps.hwp) {
@@ -157,12 +160,15 @@ export async function exportDocument(conn, prep, { fmt, deliverable = null, logo
         res.pages = pg.pages;
         if (t.missing.length) warnings.push(`목차 쪽 번호를 찾지 못한 항목 ${t.missing.length}개: ${t.missing.slice(0, 5).join(", ")}`);
       } else warnings.push(`한글로 쪽을 읽지 못함 — 목차에 쪽 번호 없음: ${pg.error}`);
-    } else warnings.push(`${!office ? "--no-office" : apps.hwpInstalled ? "한글 자동화 보안 모듈 미등록(열 때마다 보안 승인 창이 떠서 건너뜀)" : "한글 없음"} — HWPX 목차는 쪽 번호 없이(한글에서 열어 차례를 새로 만들 수 있음)`);
+    } else warnings.push(hwpNote(hs, "목차 쪽 번호 채우기를") + " (목차는 쪽 번호 칸 없이)");
     warnings.push(...r.warnings);
     res.report = r.report;
     res.logos = logosOf(r.report.logos);
     if (fmt === "hwpx") return Object.assign(res, { file: hwpxFile, bytes: fs.statSync(hwpxFile).size });
-    if (!apps.hwp) { warnings.push("HWP(.hwp) 변환에는 한글(한컴오피스)이 필요 — hwpx 로 내보내 한글에서 「다른 이름으로 저장」"); return res; }
+    if (hs !== "ok") {
+      warnings.push(`.hwp 대신 .hwpx 를 냄(한글 자동화를 쓸 수 없음 — 위 안내) — 한글에서 열어 「다른 이름으로 저장 › 한글 문서(*.hwp)」로 바꿀 수 있음`);
+      return Object.assign(res, { file: hwpxFile, bytes: fs.statSync(hwpxFile).size, fallback: "hwpx" });
+    }
     const file = path.join(outDir, base + ".hwp");
     const s = hwpSave(hwpxFile, file, "HWP");
     if (!s.ok || !fs.existsSync(file)) { warnings.push(`HWP 변환 실패: ${s.error || "파일 없음"}`); return res; }
@@ -296,7 +302,7 @@ export async function main(argv, out = console.log, err = console.error) {
           } else if (fmt === "docx" || fmt === "hwpx" || fmt === "hwp") {
             res = await exportDocument(conn, prep, { fmt, deliverable: dv, logos, tmpDir, outDir, base, office: a.office, kind, lang, prof });
             if (!res.file) failed = true;
-            if (!a.json) out(res.file ? `\n✔ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} ${fmt.toUpperCase()} → ${path.relative(process.cwd(), res.file)}  · ${res.pages ? res.pages + "쪽(표지 포함) · " : ""}${Math.round(res.bytes / 1024)} KB${res.template ? ` · 고객 양식 ${path.basename(res.template)}` : ""}` : `\n✖ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} ${fmt.toUpperCase()} 실패`);
+            if (!a.json) out(res.file ? `\n✔ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} ${fmt.toUpperCase()}${res.fallback ? ` (대신 ${res.fallback.toUpperCase()})` : ""} → ${path.relative(process.cwd(), res.file)}  · ${res.pages ? res.pages + "쪽(표지 포함) · " : ""}${Math.round(res.bytes / 1024)} KB${res.template ? ` · 고객 양식 ${path.basename(res.template)}` : ""}` : `\n✖ ${kind}/${lang}${dv ? ` [${dv.doc}]` : ""} ${fmt.toUpperCase()} 실패`);
           } else {
             const { wb, report: xr } = bookWorkbook(prep, { deliverable: dv, logos });
             const buf = writeXlsx(wb);

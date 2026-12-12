@@ -269,3 +269,47 @@ test("내보내기 CLI: DOCX · HWPX (그림 · 콜아웃이 든 설명서, 기�
   if (apps.hwp) { const h = hwpPages(hwpx.file); assert.ok(h.ok && h.pages >= 8, JSON.stringify(h).slice(0, 200)); }
   fs.rmSync(out, { recursive: true, force: true });
 });
+
+test("한글 자동화를 못 쓸 때: 상태 · 안내 · 보안 모듈 도우미(순수 부분 · --yes 없이는 아무것도 안 함)", async () => {
+  const { hwpState, hwpNote } = await import("../../skills/app-docs/scripts/lib/office.mjs");
+  const hm = await import("../../skills/app-docs/scripts/hwp-module.mjs");
+  assert.deepEqual([hwpState({ hwp: true }), hwpState({ hwp: true }, false), hwpState({ hwpInstalled: true }), hwpState({}), hwpState(null)], ["ok", "off", "module", "none", "none"]);
+  assert.match(hwpNote("module", "X를"), /보안 모듈이 등록되지 않아[^]*X를 건너뜀[^]*hwp-module\.mjs install --yes/);
+  assert.match(hwpNote("none", "X를"), /한글\(한컴오피스\) 없음/);
+  assert.equal(hwpNote("ok", "X"), "");
+  // reg query 출력(콘솔 코드 페이지라 「(기본값)」이 깨져도 괄호로 알아봄)
+  const out = "\r\nHKEY_CURRENT_USER\\Software\\HNC\\HwpAutomation\\Modules\r\n    (\u00b1\u00e2\u00ba\u00bb\u00b0\u00aa)    REG_SZ    {2291CF00}\r\n    FilePathCheckerModuleExample    REG_SZ    C:\\x\\a b.dll\r\n";
+  assert.equal(hm.parseRegValue(out, null), "{2291CF00}");
+  assert.equal(hm.parseRegValue(out, "filepathcheckermoduleexample"), "C:\\x\\a b.dll");
+  assert.equal(hm.parseRegValue(out, "없음"), null);
+  assert.equal(hm.exeFromCommand("C:\\Program Files (x86)\\Hnc\\Bin\\Hwp.exe -Automation"), "C:\\Program Files (x86)\\Hnc\\Bin\\Hwp.exe");
+  assert.equal(hm.exeFromCommand('"C:\\A B\\Hwp.exe" /x'), "C:\\A B\\Hwp.exe");
+  const pe = (machine) => { const b = Buffer.alloc(0x100); b.writeUInt16LE(0x5a4d, 0); b.writeUInt32LE(0x80, 0x3c); b.writeUInt32LE(0x4550, 0x80); b.writeUInt16LE(machine, 0x84); return b; };
+  assert.deepEqual([hm.peMachine(pe(0x14c)), hm.peMachine(pe(0x8664)), hm.peMachine(Buffer.from("not pe"))], ["x86", "x64", null]);
+  const files = new Map([["src/FilePathCheckerModuleExample/FilePathCheckerModuleExample.dll", Buffer.from("deep")], ["FilePathCheckerModuleExample.dll", Buffer.from("top")], ["레지스트리.JPG", Buffer.from("j")]]);
+  assert.equal(hm.pickModuleDll(files).toString(), "top");
+  assert.equal(hm.pickModuleDll(new Map([["a.txt", Buffer.from("")]])), null);
+  assert.match(hm.MODULE.sha256, /^[0-9A-F]{64}$/);
+  assert.match(hm.MODULE.url, /^https:\/\/github\.com\/hancom-io\//);
+  // --yes 없이: 할 일만 알리고 끝(설정을 바꾸지 않음)
+  const lines = [];
+  assert.equal(await hm.main(["install"], (s) => lines.push(s)), 2);
+  assert.match(lines.join("\n"), /SHA-256[^]*--yes/);
+  assert.equal(await hm.main(["remove"], () => {}), 2);
+  assert.equal(await hm.main(["엉뚱"], () => {}), 2);
+});
+
+test("내보내기 CLI: 한글 자동화 없이 .hwp 요청 → .hwpx 로 대신 내고 성공(창 없음)", { skip: !hasBrowser && "Chrome · Edge 없음", timeout: 200000 }, async () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "app-docs-hwp-"));
+  const lines = [];
+  const code = await exportCli([DESIGN, "--format", "hwp", "--doc", "RQ", "--no-office", "--out", out, "--date", "2026-12-12", "--json"], (s) => lines.push(s), (s) => lines.push(s));
+  assert.equal(code, 0, lines.join("\n"));
+  const [r] = JSON.parse(lines.join("\n"));
+  assert.equal(r.fallback, "hwpx");
+  assert.equal(r.hwp, "off");
+  assert.match(r.file, /\.hwpx$/);
+  assert.ok(r.warnings.some((w) => /\.hwp 대신 \.hwpx/.test(w)));
+  assert.deepEqual(fs.readdirSync(out), ["GAON-RSV-AN-RQ-01_요구사항 정의서.hwpx"]);
+  assert.doesNotMatch(unzip(fs.readFileSync(r.file)).get("Contents/section0.xml").toString(), /<hp:t>00<\/hp:t>/);   // 쪽 번호 칸은 비움(00 자리 없음)
+  fs.rmSync(out, { recursive: true, force: true });
+});
