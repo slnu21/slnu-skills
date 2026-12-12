@@ -24,12 +24,28 @@ export function runOffice(spec, { timeout = 180000 } = {}) {
 }
 
 let probed = null;
-export function officeApps() {
-  if (probed) return probed;
+export function officeApps({ refresh = false } = {}) {
+  if (probed && !refresh) return probed;
   const r = runOffice({ action: "probe" }, { timeout: 30000 });
   // 한글: 설치돼 있어도 자동화 보안 모듈이 등록돼 있어야 씀(없으면 파일을 열 때마다 보안 승인 창이 뜸)
   probed = { word: !!(r.ok && r.word), hwp: !!(r.ok && r.hwp), hwpInstalled: !!(r.ok && r.hwpInstalled), hwpModule: (r.ok && r.hwpModule) || null };
   return probed;
+}
+
+// 한글 자동화 상태: "ok" · "off"(--no-office) · "none"(한글 없음 · Windows 아님) · "module"(한글은 있으나 보안 모듈 미등록)
+export function hwpState(apps, office = true) {
+  if (!office) return "off";
+  if (apps && apps.hwp) return "ok";
+  return apps && apps.hwpInstalled ? "module" : "none";
+}
+// 못 쓸 때 안내 — 이유와 할 수 있는 일. what = 건너뛴 일("목차 쪽 번호 채우기를")
+export function hwpNote(state, what) {
+  switch (state) {
+    case "off": return `--no-office — ${what} 건너뜀`;
+    case "none": return `한글(한컴오피스) 없음 — ${what} 건너뜀. 받는 사람은 한글 · 한글 뷰어로 그대로 열 수 있음`;
+    case "module": return `한글은 있지만 자동화 보안 모듈이 등록되지 않아(파일을 열 때마다 보안 승인 창이 뜸) ${what} 건너뜀 — 쓰려면 사용자 확인 후 node scripts/hwp-module.mjs install --yes(한컴 공식 모듈 등록, 되돌리기 remove)`;
+    default: return "";
+  }
 }
 
 export const wordFinish = (file, pdf = null) => runOffice({ action: "word-finish", file: path.resolve(file), pdf: pdf ? path.resolve(pdf) : null });
