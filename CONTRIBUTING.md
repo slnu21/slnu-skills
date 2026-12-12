@@ -38,7 +38,7 @@ This repository keeps growing, one skill at a time. Each skill installs on its o
 ### 버전 · 릴리스
 
 - 버전은 **스킬마다 따로**: `skills/<이름>/.claude-plugin/plugin.json` 의 `version` 이 단일 원본. 루트 README 표의 버전도 같이 고침.
-- 태그는 `<이름>-v<버전>`(예: `app-docs-v0.2.0`). 릴리스 노트는 그 스킬의 변경만.
+- 태그는 `<이름>-v<버전>`(예: `app-docs-v0.2.0`). 릴리스 노트는 그 스킬의 변경만. 노트 파일은 `releasenotes/<이름>/v<버전>.md`(한/영), 목록은 `releasenotes/README.md`.
 - 사용자는 `claude plugin marketplace update slnu-skills` → `claude plugin update <이름>@slnu-skills` 로 받음.
 
 ### 스킬 이름 바꾸기 · 빼기
@@ -78,7 +78,7 @@ This repository keeps growing, one skill at a time. Each skill installs on its o
 ### Versions · releases
 
 - **Each skill has its own version**: `version` in `skills/<name>/.claude-plugin/plugin.json` is the single source. Update the version in the root README table too.
-- Tags are `<name>-v<version>` (e.g. `app-docs-v0.2.0`). Release notes cover only that skill.
+- Tags are `<name>-v<version>` (e.g. `app-docs-v0.2.0`). Release notes cover only that skill. Notes live in `releasenotes/<name>/v<version>.md` (Korean + English), listed in `releasenotes/README.md`.
 - Users get updates with `claude plugin marketplace update slnu-skills`, then `claude plugin update <name>@slnu-skills`.
 
 ### Renaming or removing a skill
