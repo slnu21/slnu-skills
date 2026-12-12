@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="App Docs">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a6be0"/><stop offset="1" stop-color="#2f4fb8"/></linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <!-- 펼친 책 -->
+  <path d="M40 76c22-10 48-12 84-2v122c-36-10-62-8-84 2z" fill="#ffffff"/>
+  <path d="M216 76c-22-10-48-12-84-2v122c36-10 62-8 84 2z" fill="#e9eefc"/>
+  <!-- 왼쪽 쪽: 화면 캡처 + 번호 상자 -->
+  <rect x="54" y="92" width="56" height="40" rx="5" fill="#dfe6fb"/>
+  <rect x="70" y="104" width="34" height="18" rx="3" fill="none" stroke="#e5484d" stroke-width="3.5"/>
+  <rect x="58" y="142" width="50" height="7" rx="3.5" fill="#c3cdf0"/>
+  <rect x="58" y="157" width="38" height="7" rx="3.5" fill="#c3cdf0"/>
+  <!-- 오른쪽 쪽: 설명 줄 -->
+  <rect x="146" y="96" width="54" height="7" rx="3.5" fill="#9fb0e6"/>
+  <rect x="146" y="112" width="46" height="7" rx="3.5" fill="#9fb0e6"/>
+  <rect x="146" y="136" width="54" height="7" rx="3.5" fill="#9fb0e6"/>
+  <rect x="146" y="152" width="40" height="7" rx="3.5" fill="#9fb0e6"/>
+  <!-- 번호 원 -->
+  <circle cx="66" cy="102" r="14" fill="#e5484d" stroke="#ffffff" stroke-width="3.5"/>
+  <text x="66" y="108.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#ffffff">1</text>
+</svg>

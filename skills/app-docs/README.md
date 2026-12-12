@@ -1,3 +1,5 @@
+<img src="icon.png" width="72" height="72" alt="" align="right">
+
 # app-docs
 
 앱의 **사용 설명서**(사용자 · 운영자) · **개발 인수인계** · **설계 문서**(요구사항 → 상세 설계 · 목업)를 단일 HTML 웹북으로 만드는 에이전트 스킬.

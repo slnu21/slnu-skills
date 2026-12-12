@@ -1,8 +1,9 @@
 {
   "name": "mock-interview",
   "displayName": "Mock Interview — resume-based technical interview coach",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Resume-based mock technical / job interview in polite Korean (해요체) or English: probes the resume's claims with experience questions and a five-rung concept depth ladder linked by follow-ups, then gives quote-based feedback (accuracy, logical flow, word choice, specificity, depth) and a report with a per-technology depth map, study list and resume wording suggestions. Also writes an expected-question sheet. Instructions only, nothing to install.",
+  "icon": "./icon.png",
   "author": {
     "name": "SlnU (slnu21)"
   },
